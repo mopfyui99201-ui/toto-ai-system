@@ -311,7 +311,7 @@ function updateAutobar() {
 
 /* ---------------- マイAIプロフィール（localStorage） ---------------- */
 function defaultProfile() {
-  return { enabled: true, draw_bias: 0, team_adj: {}, conditions: [],
+  return { enabled: true, draw_bias: 0, team_adj: {}, team_stats: {}, conditions: [],
            notes: [], entries: [], stakes: {}, favorites: [], manual_results: {},
            payouts: {} };
 }
@@ -324,22 +324,25 @@ function loadProfile() {
     return p;
   } catch (e) { return defaultProfile(); }
 }
-function saveProfile() {
+function saveProfile(silent = false) {
   localStorage.setItem(LS_KEY, JSON.stringify(PROFILE));
-  toast("この端末に保存しました");
+  if (!silent) toast("この端末に保存しました");
 }
 PROFILE = loadProfile();
 
-/* ---------------- マイAI補正の適用（Python版と同一ロジック） ---------------- */
+/* ---------------- マイAI補正の適用（Python版と同一ロジック＋順位表自動補正） ---------------- */
 function applyCorrections(rows) {
   if (!PROFILE.enabled) return rows;
   const bias = Number(PROFILE.draw_bias || 0);
   return rows.map((a) => {
+    const hs = findTeamStat(PROFILE, a.home);
+    const ws = findTeamStat(PROFILE, a.away);
+    const auto = autoMatchAdjustment(hs && hs.stat, ws && ws.stat);
     const h = PROFILE.team_adj[a.home] || {};
     const w = PROFILE.team_adj[a.away] || {};
-    const d0 = bias + ((h.draw || 0) + (w.draw || 0)) / 2;
-    const d1 = (h.win || 0) + (w.lose || 0);
-    const d2 = (w.win || 0) + (h.lose || 0);
+    const d0 = bias + auto.d0 + ((h.draw || 0) + (w.draw || 0)) / 2;
+    const d1 = auto.d1 + (h.win || 0) + (w.lose || 0);
+    const d2 = auto.d2 + (w.win || 0) + (h.lose || 0);
     const raw = { "1": a.p1 + d1, "0": a.p0 + d0, "2": a.p2 + d2 };
     let vals = OUTCOMES.map((o) => Math.max(0.5, raw[o]));
     const sum = vals.reduce((x, y) => x + y, 0);
@@ -349,7 +352,10 @@ function applyCorrections(rows) {
     vals[top] = Math.round((vals[top] + diff) * 10) / 10;
     const p = { "1": vals[0], "0": vals[1], "2": vals[2] };
     const votes = { "1": a.vote_1 || 0, "0": a.vote_0 || 0, "2": a.vote_2 || 0 };
-    const b = { ...a, p1: p["1"], p0: p["0"], p2: p["2"], myai: true };
+    const b = { ...a, p1: p["1"], p0: p["0"], p2: p["2"], myai: true,
+                myai_home_pt: auto.home_pt, myai_away_pt: auto.away_pt,
+                myai_draw_pt: Math.round(auto.d0 * 10) / 10,
+                myai_has_stats: !!(hs || ws) };
     b.predicted = OUTCOMES.reduce((m, o) => (p[o] > p[m] ? o : m), "1");
     b.gaps = {};
     for (const o of OUTCOMES) b.gaps[o] = Math.round((p[o] - votes[o]) * 10) / 10;
@@ -510,6 +516,10 @@ function toast(msg) {
 function probCell(p, top) {
   return `<td>${p}%<div class="bar"><i style="width:${p}%"></i></div></td>`;
 }
+function fmtPt(v) {
+  const n = Math.round(Number(v || 0) * 10) / 10;
+  return `${n >= 0 ? "+" : ""}${n}pt`;
+}
 /* predictor.match_reason のJS移植：確率バー下の判断根拠コメント */
 function matchReason(a) {
   const parts = [];
@@ -555,7 +565,7 @@ function renderWinDraw(g) {
 
   // 予想テーブル
   html += card(`<h3 style="margin-top:0">🎯 勝敗予想</h3><div style="overflow-x:auto"><table>
-    <tr><th>試合</th><th class="l">対戦カード</th><th>1 ホーム勝ち</th><th>0 引き分け</th><th>2 アウェイ勝ち</th><th>AI本命</th><th>接戦度</th><th>引分危険度</th><th>波乱</th><th class="l">AI根拠</th></tr>` +
+    <tr><th>試合</th><th class="l">対戦カード</th><th>1 ホーム勝ち</th><th>0 引き分け</th><th>2 アウェイ勝ち</th><th>AI本命</th><th>接戦度</th><th>引分危険度</th><th>波乱</th><th>マイAI補正</th><th class="l">AI根拠</th></tr>` +
     rows.map((a) => `<tr>
       <td>${a.match_no}</td>
       <td class="l">${esc(a.home)} vs ${esc(a.away)}<br><span class="muted">${esc(a.date)} ${esc(a.time)}</span></td>
@@ -564,6 +574,9 @@ function renderWinDraw(g) {
       <td>${(() => { const s = [a.p1, a.p0, a.p2].sort((x, y) => y - x); return `${Math.round((s[0] - s[1]) * 10) / 10}pt`; })()}</td>
       <td>${a.draw_risk ?? "-"}</td>
       <td>${a.upset ? `<span class="warn">⚡波乱狙い</span>` : ""}</td>
+      <td>${a.myai_has_stats
+        ? `<span class="badge-auto" title="勝率・得失点差・直近5試合から自動算出（分 ${fmtPt(a.myai_draw_pt)}）">${esc(a.home)} ${fmtPt(a.myai_home_pt)}<br>${esc(a.away)} ${fmtPt(a.myai_away_pt)}</span>`
+        : `<span class="muted">未取込</span>`}</td>
       <td class="l" style="font-size:.72rem;max-width:220px">${esc(a.reason || matchReason(a))}</td></tr>`).join("") +
     `</table></div>`);
 
@@ -833,6 +846,224 @@ function wireMarkCheck(root) {
   });
 }
 
+/* ---------------- 順位表戦績・自動補正（localStorage） ---------------- */
+const MYAI_OPEN_TEAMS = new Set();
+const FORM_CYCLE = ["", "W", "D", "L"];
+const STAT_FIELD_DEFS = [
+  ["points", "勝点"], ["played", "試合数"], ["win", "勝"], ["draw", "分"],
+  ["loss", "負"], ["gd", "得失点差"],
+];
+
+function upsertTeamStat(name, fields = {}) {
+  PROFILE.team_stats = PROFILE.team_stats || {};
+  const found = findTeamStat(PROFILE, name);
+  const key = found ? found.name : name;
+  const cur = PROFILE.team_stats[key] || {};
+  PROFILE.team_stats[key] = {
+    ...cur,
+    ...fields,
+    name: cur.name || key,
+    form: fields.form || cur.form || [],
+    source: fields.source || cur.source || "manual",
+    updated_at: new Date().toISOString(),
+  };
+  return PROFILE.team_stats[key];
+}
+
+function teamStatsItems(g) {
+  const teams = [...new Set((g.rows || []).flatMap((r) => [r.home, r.away]))].sort();
+  const current = teams.map((name) => {
+    const found = findTeamStat(PROFILE, name);
+    return { name, stat: found ? found.stat : null };
+  });
+  const statMap = PROFILE.team_stats || {};
+  const extra = Object.keys(statMap)
+    .filter((name) => !teams.some((t) => normalizeTeamKey(t) === normalizeTeamKey(name)))
+    .map((name) => ({ name, stat: statMap[name] }));
+  const leagueOrder = { J1: 0, J2: 1, J3: 2 };
+  extra.sort((a, b) => {
+    const la = leagueOrder[String(a.stat.league || "").toUpperCase()] ?? 9;
+    const lb = leagueOrder[String(b.stat.league || "").toUpperCase()] ?? 9;
+    if (la !== lb) return la - lb;
+    return (statNum(b.stat.points, -999) - statNum(a.stat.points, -999)) ||
+      String(a.name).localeCompare(String(b.name), "ja");
+  });
+  return [...current, ...extra];
+}
+
+function statInputValue(v) {
+  return v === null || v === undefined || v === "" ? "" : v;
+}
+
+function formSlotClass(v) {
+  return v === "W" ? "fW" : v === "D" ? "fD" : v === "L" ? "fL" : "fN";
+}
+
+function teamStatCardHtml(item) {
+  const name = item.name;
+  const s = item.stat || {};
+  const has = !!item.stat;
+  const played = has ? playedOf(s) : 0;
+  const points = has && Number.isFinite(statNum(s.points, NaN)) ? statNum(s.points) : (has ? pointsOf(s) : "");
+  const form = has
+    ? (s.form || []).map((x) => String(x || "").toUpperCase()).filter((x) => ["W", "D", "L"].includes(x)).slice(-5)
+    : [];
+  const formStr = form.filter((x) => x === "W" || x === "D" || x === "L").join("");
+  const winRate = has && played ? `${Math.round(statNum(s.win) / played * 100)}%` : "-";
+  const gdPer = has && played ? (statNum(s.gd) / played).toFixed(2) : "-";
+  const autoPt = has ? teamAutoPt(s) : 0;
+  return `<details class="team-stat" data-team="${esc(name)}">
+    <summary><span class="ts-name">⚽ ${esc(name)}</span>
+      ${has ? `<span class="badge-auto">${fmtPt(autoPt)}</span>` : `<span class="muted">未入力</span>`}
+      <span class="muted">${has
+        ? `${points}pt／${played}試合 勝${statNum(s.win)} 分${statNum(s.draw)} 負${statNum(s.loss)} 得失${s.gd ?? 0}${formStr ? "／" + formStr : ""}`
+        : "順位表を取り込むか下の項目を入力"}</span></summary>
+    <div class="in">
+      <div class="stat-grid">
+        ${STAT_FIELD_DEFS.map(([k, label]) => `<label class="muted">${label}<br>
+          <input type="number" data-stat-field="${k}" value="${statInputValue(s[k])}"
+            step="1" ${k === "gd" ? "" : "min=\"0\""}></label>`).join("")}
+      </div>
+      <div class="form-row"><span class="muted">直近5試合（タップで W→D→L→消去）</span>
+        ${[0, 1, 2, 3, 4].map((i) => {
+          const v = form[i] || "";
+          return `<button type="button" class="form-slot ${formSlotClass(v)}" data-form-slot="${i}">${v || "－"}</button>`;
+        }).join("")}
+      </div>
+      <p class="muted">自動補正スコア <b class="badge-auto">${fmtPt(autoPt)}</b><br>
+        勝率 ${winRate}／得失点差/試合 ${gdPer}／直近フォーム ${formStr || "未入力"}<br>
+        ※ 勝率・得失点差・直近5試合の勢いから自動算出します。</p>
+      <p><button type="button" class="btn sub" data-clear-stat>🗑 このチームの戦績を消去</button></p>
+    </div>
+  </details>`;
+}
+
+function renderTeamStats(container, g) {
+  if (!container) return;
+  const items = teamStatsItems(g);
+  container.innerHTML = items.length
+    ? items.map(teamStatCardHtml).join("")
+    : `<p class="muted">現在の対戦カードにチームがありません。</p>`;
+  container.querySelectorAll("details.team-stat").forEach((det) => {
+    const key = normalizeTeamKey(det.dataset.team);
+    det.open = MYAI_OPEN_TEAMS.has(key);
+    det.ontoggle = () => {
+      if (det.open) MYAI_OPEN_TEAMS.add(key); else MYAI_OPEN_TEAMS.delete(key);
+    };
+  });
+  wireTeamStats(container);
+}
+
+function wireTeamStats(container) {
+  if (!container) return;
+  container.addEventListener("click", (e) => {
+    const clearBtn = e.target.closest("[data-clear-stat]");
+    if (clearBtn) {
+      const det = clearBtn.closest("details.team-stat");
+      const found = findTeamStat(PROFILE, det.dataset.team);
+      if (found) delete PROFILE.team_stats[found.name];
+      saveProfile(true); render(); toast("このチームの戦績を消去しました");
+      return;
+    }
+    const btn = e.target.closest("[data-form-slot]");
+    if (!btn) return;
+    const det = btn.closest("details.team-stat");
+    const team = det.dataset.team;
+    const slot = Number(btn.dataset.formSlot);
+    const found = findTeamStat(PROFILE, team);
+    const cur = ((found && found.stat) || {}).form || [];
+    const vals = Array.from({ length: 5 }, (_, i) => String(cur[i] || "").toUpperCase());
+    const curVal = ["W", "D", "L"].includes(vals[slot]) ? vals[slot] : "";
+    const next = FORM_CYCLE[(FORM_CYCLE.indexOf(curVal) + 1) % FORM_CYCLE.length];
+    vals[slot] = next;
+    upsertTeamStat(team, { form: vals });
+    saveProfile(true); render();
+  });
+  container.addEventListener("change", (e) => {
+    const inp = e.target.closest("[data-stat-field]");
+    if (!inp) return;
+    const det = inp.closest("details.team-stat");
+    const team = det.dataset.team;
+    const field = inp.dataset.statField;
+    const raw = String(inp.value || "").trim();
+    const val = raw === "" ? null : Number(raw);
+    if (val !== null && !Number.isFinite(val)) return;
+    const st = upsertTeamStat(team, { [field]: val });
+    if (field !== "played") {
+      const p = playedOf(st);
+      if (p > 0 && (st.played === null || st.played === undefined || st.played === "")) st.played = p;
+    }
+    saveProfile(true); render();
+  });
+}
+
+function importStandingsStats(entries, league) {
+  const valid = (entries || []).filter((st) => st && st.name);
+  if (!valid.length) throw new Error("順位表を解析できませんでした");
+  PROFILE.team_stats = PROFILE.team_stats || {};
+  valid.forEach((st) => {
+    const found = findTeamStat(PROFILE, st.name);
+    const key = found ? found.name : st.name;
+    PROFILE.team_stats[key] = {
+      ...(PROFILE.team_stats[key] || {}),
+      ...st,
+      name: key,
+      league: st.league || league,
+      source: st.source || "import",
+      updated_at: new Date().toISOString(),
+    };
+  });
+  saveProfile(true);
+  render();
+  const label = (STANDING_LEAGUES[league] || {}).label || league || "順位表";
+  toast(`${valid.length}クラブの戦績を${label}から反映しました`);
+}
+
+function wireStandingsPanel() {
+  const paste = $("#standings-paste");
+  const out = $("#standings-out");
+  const leagueSel = $("#standings-league");
+  if (!paste || !out || !leagueSel) return;
+  $("#btn-sample-standings").onclick = () => {
+    paste.value = SAMPLE_STANDINGS_TEXT;
+    leagueSel.value = "j1";
+    out.textContent = "サンプルを表示しました。「解析して反映」で動作確認できます。";
+  };
+  $("#btn-import-standings").onclick = () => {
+    const text = paste.value.trim();
+    if (!text) { out.textContent = "先に順位表を貼り付けてください。"; return; }
+    const entries = parseStandingsText(text);
+    if (!entries.length) {
+      out.textContent = "解析できませんでした。順位・クラブ名・数値・W/D/Lを含む公式順位表を貼り付けてください。";
+      return;
+    }
+    try {
+      importStandingsStats(entries, leagueSel.value);
+      out.textContent = `${entries.length}クラブを解析しました。`;
+    } catch (e) {
+      out.textContent = `反映失敗：${e.message}`;
+    }
+  };
+  const btn = $("#btn-fetch-standings");
+  btn.onclick = async () => {
+    const league = leagueSel.value;
+    btn.disabled = true;
+    btn.textContent = "取得中…";
+    try {
+      const html = await fetchExternal(STANDING_LEAGUES[league].url);
+      const entries = parseOfficialStandingsHtml(html, league);
+      if (!entries.length) throw new Error("順位データを解析できませんでした");
+      importStandingsStats(entries, league);
+      out.textContent = `${STANDING_LEAGUES[league].label} ${entries.length}クラブを自動取得しました。`;
+    } catch (e) {
+      out.textContent = `自動取得失敗：${e.message}。下の欄に公式順位表を貼り付けてください。`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "📥 公式ページから自動取得";
+    }
+  };
+}
+
 /* ---------------- マイAI育成パネル ---------------- */
 function renderMyAiPanel(g) {
   const el = $("#myai-panel");
@@ -843,14 +1074,38 @@ function renderMyAiPanel(g) {
   const p = PROFILE;
 
   const settingsHtml = isGoal ? "" : `
-    <div class="row" style="margin-bottom:8px">
+    <div class="standings-box">
+      <h4 style="margin:0 0 6px">🔗 最新のJリーグ順位表（公式）</h4>
+      <div class="row">
+        <a class="btn sub link" href="${STANDING_LEAGUES.j1.url}" target="_blank" rel="noopener">🔗 J1 順位表</a>
+        <a class="btn sub link" href="${STANDING_LEAGUES.j2.url}" target="_blank" rel="noopener">🔗 J2 順位表</a>
+        <a class="btn sub link" href="${STANDING_LEAGUES.j3.url}" target="_blank" rel="noopener">🔗 J3 順位表</a>
+        <select id="standings-league" style="width:90px">
+          <option value="j1">J1</option><option value="j2">J2</option><option value="j3">J3</option>
+        </select>
+        <button class="btn sub" id="btn-fetch-standings">📥 公式ページから自動取得</button>
+      </div>
+      <label class="muted" style="display:block;margin:10px 0 4px">📋 公式順位表テキストを一発貼り付け＆自動反映</label>
+      <textarea id="standings-paste" placeholder="順位・クラブ名・勝点・試合・勝・分・負・得点・失点・得失・直近5試合（W/D/L）をコピーして貼り付け"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="btn" id="btn-import-standings">📥 貼り付けを解析して反映</button>
+        <button class="btn sub" id="btn-sample-standings">🧪 サンプルを表示</button>
+        <span id="standings-out" class="muted"></span>
+      </div>
+    </div>
+    <h4>⚽ 戦績＆直近5試合（W / D / L）入力</h4>
+    <p class="muted">順位表を貼り付けると全クラブへ自動入力されます。手動修正もこの下で行えます。
+      勝率・得失点差・直近5試合の勢いから「自動補正pt」を算出し、勝敗予想へリアルタイム反映します。</p>
+    <div id="team-stats"></div>
+    <div class="row" style="margin:10px 0 8px">
       <label class="muted"><input type="checkbox" id="myai-en" ${p.enabled ? "checked" : ""}> マイAI補正を有効化</label>
       <label class="muted">引き分け全体補正(pt)
         <input type="number" id="myai-bias" value="${p.draw_bias}" min="-30" max="30" step="5" style="width:70px"></label>
-      <button class="btn sub" id="myai-save">💾 保存</button>
+      <button class="btn sub" id="myai-save">💾 詳細補正を保存</button>
     </div>
-    <p class="muted">チーム別補正（-50〜+50pt）：「勝ち」=そのチームが勝つ方向、「負け」=相手が勝つ方向</p>
-    <div id="team-adj"></div>
+    <details class="adv-correction"><summary class="muted">上級者向け：従来の±pt手動補正（通常は不要）</summary>
+      <div class="in"><div id="team-adj"></div></div>
+    </details>
     <h4>⭐ 推しクラブ登録（冷静アドバイス用）</h4>
     <details><summary class="muted">推しクラブを選択（${(p.favorites || []).length}件選択中）</summary>
       <div class="in" id="fav-list" style="max-height:220px;overflow-y:auto"></div></details>`;
@@ -869,7 +1124,9 @@ function renderMyAiPanel(g) {
     <div id="myai-history"></div>`;
 
   if (!isGoal) {
-  // チーム別補正スライダー
+  wireStandingsPanel();
+  renderTeamStats($("#team-stats"), g);
+  // 上級者向け：従来の±pt手動補正スライダー
   const tadj = $("#team-adj");
   for (const t of teams) {
     const cur = p.team_adj[t] || {};
@@ -890,7 +1147,7 @@ function renderMyAiPanel(g) {
   };
   $("#myai-en").onchange = (e) => { p.enabled = e.target.checked; saveProfile(); render(); };
   $("#myai-bias").onchange = (e) => { p.draw_bias = parseInt(e.target.value || "0", 10); saveProfile(); render(); };
-  $("#myai-save").onclick = saveProfile;
+  $("#myai-save").onclick = () => saveProfile();
 
   // 推しクラブ（即時保存）
   p.favorites = p.favorites || [];
@@ -1227,7 +1484,8 @@ const MANUAL_HTML = `
   <h3>🧠 マイAI育成・カスタム学習</h3>
   <ul>
     <li>データは<b>あなたのブラウザ（localStorage）にのみ保存</b>。他の閲覧者やMac本体に影響しません</li>
-    <li><b>チーム別補正</b>：チームを開き「勝ち/引き分け/負け」へ±pt設定→「💾 保存」でAI勝率へリアルタイム上乗せ</li>
+    <li><b>順位表の取り込み</b>：J1/J2/J3公式順位表へのリンクから最新情報を確認し、ページをコピーしたテキストを貼り付けると全クラブの戦績と直近5試合（W/D/L）を自動反映</li>
+    <li><b>戦績＆直近5試合入力</b>：各チームを開き、勝・分・負・得失点差と5枠のW/D/Lボタンをタップで修正。勝率・得失点差・フォームから自動補正ptを算出して予想へ反映</li>
     <li><b>条件別学習・メモ</b>：雨天・ケガ人・監督交代などをメモ登録</li>
     <li><b>答え合わせ学習</b>：自分の予想を記録→結果確定で的中判定。的中率（上限100%）・回収率（100%=プラマイゼロ）・AIレベルが育つ</li>
     <li><b>AI自己学習</b>：過去の的中／不的中履歴から引き分け・ホーム／アウェイの偏りを自動分析し、次回予測へ補正係数を自動反映（係数と的中率推移は下部に表示）</li>

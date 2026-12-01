@@ -74,6 +74,27 @@
   .msheet.check-on td .mark.ck::after { content:"✓"; position:absolute; inset:-4px;
     display:flex; align-items:center; justify-content:center; color:#fff;
     font-weight:800; font-size:.95rem; text-shadow:0 0 4px #000; }
+  a.btn.link { display:inline-block; text-decoration:none; }
+  .standings-box { border:1px solid #cfe0ff; background:#f4f8ff; border-radius:12px;
+                   padding:10px 12px; margin:8px 0 12px; }
+  .standings-box textarea { min-height:88px; margin-top:4px; }
+  .team-stat { border:1px solid var(--line); border-radius:10px; margin:6px 0;
+               background:#fff; }
+  .team-stat summary { padding:9px 10px; cursor:pointer; font-size:.84rem; }
+  .team-stat .ts-name { font-weight:700; margin-right:6px; }
+  .team-stat .in { padding:0 10px 10px; }
+  .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  @media (max-width:560px){ .stat-grid{grid-template-columns:repeat(2,1fr);} }
+  .stat-grid input { margin-top:3px; }
+  .form-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:10px 0 4px; }
+  .form-slot { width:36px; height:36px; border-radius:9px; border:1px solid var(--line);
+               font-weight:800; font-size:.95rem; cursor:pointer; background:#fff; color:#aab3bf; }
+  .form-slot.fW { background:#e8f7ee; color:#12a150; border-color:#9fd8b4; }
+  .form-slot.fD { background:#eef1f6; color:#6b7a8d; border-color:#cfd6df; }
+  .form-slot.fL { background:#fdecec; color:#e5484d; border-color:#f0b8ba; }
+  .badge-auto { display:inline-block; background:#e8f0ff; color:#2f6fed;
+                border-radius:999px; padding:1px 8px; font-size:.74rem; font-weight:700; }
+  details.adv-correction { margin:8px 0; }
 </style>
 </head>
 <body>
@@ -96,6 +117,7 @@
     <div id="manual-body"></div>
   </div>
 </div>
+<script src="standings.js?v=1796123890"></script>
 <script src="app.js?v=1796123890"></script>
 </body>
 </html>
