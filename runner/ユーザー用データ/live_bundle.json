@@ -1,8 +1,8 @@
 {
   "round_no": "第1679回",
-  "held_date": "2026-12-09",
+  "held_date": "2026-12-12",
   "round_status": "open",
-  "fetched_at": "2026-12-09 13:27:06",
+  "fetched_at": "2026-12-09 19:16:36",
   "sources": [
     {
       "label": "スポーツくじ公式 totoくじ情報（対戦カード・販売実績）",
@@ -178,15 +178,15 @@
     }
   ],
   "sales": {
-    "売上金額": "9,444,900円",
-    "投票口数": "94,449口",
-    "投票枚数": "19,510枚"
+    "売上金額": "6,614,300円",
+    "投票口数": "66,143口",
+    "投票枚数": "8,797枚"
   },
   "carryover": "",
   "games": {
     "toto": {
       "round_no": "第1679回",
-      "held_date": "2026-12-09",
+      "held_date": "2026-12-12",
       "source": "live",
       "game_type": "toto",
       "matches": [
@@ -720,7 +720,7 @@
     },
     "mini toto A組": {
       "round_no": "第1679回",
-      "held_date": "2026-12-09",
+      "held_date": "2026-12-12",
       "source": "live",
       "game_type": "mini toto A組",
       "matches": [
@@ -1038,7 +1038,7 @@
     },
     "mini toto B組": {
       "round_no": "第1679回",
-      "held_date": "2026-12-09",
+      "held_date": "2026-12-12",
       "source": "live",
       "game_type": "mini toto B組",
       "matches": [
@@ -1356,7 +1356,7 @@
     },
     "totoGOAL3": {
       "round_no": "第1679回",
-      "held_date": "2026-12-09",
+      "held_date": "2026-12-12",
       "source": "live",
       "game_type": "totoGOAL3",
       "matches": [
@@ -1620,7 +1620,7 @@
     },
     "totoGOAL2": {
       "round_no": "第1679回",
-      "held_date": "2026-12-09",
+      "held_date": "2026-12-12",
       "source": "live",
       "game_type": "totoGOAL2",
       "matches": [
