@@ -5,21 +5,22 @@
  *   1. 画面上部にカウントダウン通知バー（ダーク×ゴールド）を表示
  *   2. 4アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Storeリンク）
  *   3. ワンボタンでWeb版の無料ツールを完全ロックし、App Store専用案内画面へ切替
+ *   4. 🎬 18秒フィナーレ演出つきの「プロモーション閉鎖」／🔴「即時一発閉鎖」の2モード
  *
  * ── 運営（管理者）向け設定 ──────────────────────────────────────────────
- *  [A] 全ユーザー一括切替：CONFIG.MIGRATION_MODE を 'countdown' →
- *        'closed' へ書き換えて再デプロイするだけ。
+ *  [A] 全ユーザー一括切替：CONFIG.MIGRATION_MODE を
+ *        'countdown'（公開） / 'promo'（18秒演出→閉鎖） / 'closed'（即時閉鎖）へ書換。
  *  [B] 終了日時の指定変更：CONFIG.CLOSE_TARGET_DATE を書き換えるか、
- *        URL末尾に ?admin=close を付けて開く管理パネルのカレンダー/時刻で
- *        自由に設定・保存（その操作は当該ブラウザに保存）。
+ *        URL末尾に ?admin=close を付けて開く管理パネルのカレンダー/時刻で自由に設定。
  *  [C] 終了日時 CLOSE_TARGET_DATE を過ぎた場合は自動的に 'closed' へ切替。
  * ========================================================================= */
 (function () {
   "use strict";
 
   var CONFIG = {
-    MIGRATION_MODE: "countdown",                          // 'countdown' | 'closed'
+    MIGRATION_MODE: "countdown",                          // 'countdown' | 'promo' | 'closed'
     CLOSE_TARGET_DATE: "2026-12-31T23:59:59+09:00",       // この日時を過ぎると自動で閉鎖
+    PROMO_SECONDS: 18,                                     // 🎬 プロモーション閉鎖の演出秒数
     PORTAL_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/",
     ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/",
     ADMIN_PASSWORD: "kairi-admin-2026"                      // ?admin=close の管理操作に必須（一般閲覧者は操作不可）
@@ -47,20 +48,36 @@
       support: "https://mopfyui99201-ui.github.io/hibiscus-analyzer-legal/support.html" }
   ];
 
-  var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed", SS_AUTH = "kt_admin_auth";
+  var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed",
+      SS_AUTH = "kt_admin_auth", SS_FINALE = "kt_finale_played";
   var isAdmin = (new URLSearchParams(location.search).get("admin") === "close");
-  var root, bar, promo, modal, landing, admin;
+  var root, bar, promo, modal, landing, admin, finale;
+  var finaleActive = false, finaleTimer = null, finaleRemain = 0, forcedClosed = false;
 
   var CSS = [
     "#kt-mig-root,#kt-mig-root *{box-sizing:border-box}",
     "#kt-mig-bar{position:relative;z-index:2147483000;background:linear-gradient(90deg,#05070B,#12100a 50%,#05070B);border-bottom:1px solid rgba(212,175,55,.45);color:#F2E7C8;font:600 13px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 44px 9px 14px;text-align:center;letter-spacing:.02em}#kt-mig-bar b{color:#D4AF37;font-variant-numeric:tabular-nums}#kt-mig-bar .x{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#8a93a3;font-size:15px;border:0;background:none}",
     "#kt-mig-promo{position:fixed;right:14px;bottom:14px;z-index:2147482000;background:linear-gradient(160deg,#0b0e14,#05070B);border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6);max-width:min(340px,92vw)}#kt-mig-promo .ttl{color:#D4AF37;font:600 11px/1.4 Georgia,serif;letter-spacing:.12em;margin:0 0 8px}#kt-mig-promo .row{display:flex;gap:8px;align-items:center}#kt-mig-promo .ic{width:42px;height:42px;border-radius:10px;border:1px solid rgba(212,175,55,.45);cursor:pointer}#kt-mig-promo .go{margin-left:auto;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;border:0;border-radius:8px;font:700 11px/1 -apple-system,sans-serif;padding:8px 10px;cursor:pointer}#kt-mig-promo .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#8a93a3;cursor:pointer;font-size:13px}",
-    "#kt-mig-modal{position:fixed;inset:0;z-index:2147483600;background:rgba(3,4,7,.82);display:none;overflow-y:auto;padding:24px 14px}#kt-mig-modal.on{display:block}#kt-mig-modal .box{max-width:760px;margin:24px auto;background:#05070B;border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:22px}#kt-mig-modal h2{font:600 17px/1.4 Georgia,serif;color:#D4AF37;letter-spacing:.14em;margin:0 0 4px}#kt-mig-modal p.sub{color:#9aa3b2;font:400 12px/1.6 sans-serif;margin:0 0 18px}#kt-mig-modal .grid,#kt-mig-landing .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}",
+    "#kt-mig-modal{position:fixed;inset:0;z-index:2147483600;background:rgba(3,4,7,.82);display:none;overflow-y:auto;padding:24px 14px}#kt-mig-modal.on{display:block}#kt-mig-modal .box{max-width:760px;margin:24px auto;background:#05070B;border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:22px}#kt-mig-modal h2{font:600 17px/1.4 Georgia,serif;color:#D4AF37;letter-spacing:.14em;margin:0 0 4px}#kt-mig-modal p.sub{color:#9aa3b2;font:400 12px/1.6 sans-serif;margin:0 0 18px}#kt-mig-modal .grid,#kt-mig-landing .grid,#kt-mig-finale .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}",
     ".kt-app{background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.22);border-radius:12px;padding:14px}.kt-app img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(212,175,55,.5)}.kt-app h3{font:600 14px/1.4 Georgia,serif;color:#F2E7C8;margin:8px 0 4px}.kt-app .tag{color:#9aa3b2;font-size:11.5px;line-height:1.5;margin:0 0 8px}.kt-app .price{color:#D4AF37;font-size:11px;margin-bottom:10px}.kt-app a.btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;font:700 12px/1 sans-serif;border-radius:8px;padding:9px}.kt-app a.sup{display:block;text-align:center;margin-top:7px;color:#8a93a3;font-size:11px;text-decoration:none}",
     "#kt-mig-close{position:fixed;top:16px;right:18px;z-index:2147483601;background:none;border:1px solid rgba(212,175,55,.5);color:#D4AF37;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}",
-    "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}#kt-mig-landing .foot{margin-top:28px;color:#6f7887;font-size:11px}",
+    "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}#kt-mig-landing .foot{margin-top:28px;color:#6f7887;font-size:11px}",
     "body.kt-mig-closed > *:not(#kt-mig-root){display:none !important}",
-    "#kt-mig-admin{position:fixed;left:0;right:0;bottom:0;z-index:2147483700;background:#0b0e14;border-top:2px solid #D4AF37;color:#e2e8f0;font:12px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#kt-mig-admin .lbl{color:#D4AF37;font-weight:700}#kt-mig-admin input[type=datetime-local],#kt-mig-admin input[type=password]{background:#05070B;color:#F2E7C8;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-size:12px}#kt-mig-admin button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}#kt-mig-admin button.gold{background:#D4AF37;color:#1a1607;border-color:#D4AF37;font-weight:700}#kt-mig-admin .st{color:#9aa3b2}"
+    "#kt-mig-finale{position:fixed;inset:0;z-index:2147483540;background:radial-gradient(circle at 50% 28%,#14110a,#04060A 66%);display:none;overflow-y:auto;text-align:center;padding:46px 16px 60px}#kt-mig-finale.on{display:block}",
+    "body.kt-mig-finale-on > *:not(#kt-mig-root){display:none !important}",
+    "#kt-mig-finale .fg-in{max-width:900px;margin:0 auto}",
+    "#kt-mig-finale .fg-logo{width:96px;height:96px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 40px rgba(212,175,55,.5);animation:ktFloat 3.2s ease-in-out infinite}",
+    "@keyframes ktFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}",
+    "@keyframes ktUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}",
+    "#kt-mig-finale .fg-in>*{animation:ktUp .8s ease both}",
+    "#kt-mig-finale h1{font:600 22px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.12em;margin:20px 0 10px}",
+    "#kt-mig-finale .fmsg{color:#c9b891;font-size:14px;line-height:1.9;margin:0 auto 20px;max-width:660px}",
+    "#kt-mig-finale .fcount{font-family:Georgia,serif;color:#F2E7C8;font-size:15px;letter-spacing:.04em}",
+    "#kt-mig-finale .fcount b{color:#E7CD82;font-size:32px;font-variant-numeric:tabular-nums;padding:0 6px;text-shadow:0 0 22px rgba(212,175,55,.7)}",
+    "#kt-mig-finale .fbar{width:min(520px,86vw);height:6px;border-radius:6px;background:rgba(212,175,55,.18);margin:16px auto 28px;overflow:hidden}",
+    "#kt-mig-finale .fbar i{display:block;height:100%;transform-origin:left;transition:transform 1s linear;background:linear-gradient(90deg,#E7CD82,#E11D48)}",
+    "#kt-mig-finale .grid{text-align:left}",
+    "#kt-mig-admin{position:fixed;left:0;right:0;bottom:0;z-index:2147483700;background:#0b0e14;border-top:2px solid #D4AF37;color:#e2e8f0;font:12px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#kt-mig-admin .lbl{color:#D4AF37;font-weight:700}#kt-mig-admin input[type=datetime-local],#kt-mig-admin input[type=password]{background:#05070B;color:#F2E7C8;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-size:12px}#kt-mig-admin button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}#kt-mig-admin button.gold{background:#D4AF37;color:#1a1607;border-color:#D4AF37;font-weight:700}#kt-mig-admin button.crimson{background:#E11D48;color:#fff;border-color:#E11D48;font-weight:700}#kt-mig-admin .st{color:#9aa3b2}"
   ].join("\n");
 
   var styleEl = document.createElement("style");
@@ -77,10 +94,13 @@
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
   function ss(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   function mode() { return ls(LS_MODE) || CONFIG.MIGRATION_MODE; }
   function target() { return ls(LS_TARGET) || CONFIG.CLOSE_TARGET_DATE; }
   function targetMs() { var t = Date.parse(target()); return isNaN(t) ? Infinity : t; }
-  function isClosed() { return mode() === "closed" || Date.now() >= targetMs(); }
+  function promoDone() { return ss(SS_FINALE) === "1"; }
+  function isClosed() { return forcedClosed || mode() === "closed" || Date.now() >= targetMs(); }
+  function isPromo() { return mode() === "promo"; }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function appCard(a) {
     var sup = a.support
@@ -128,7 +148,8 @@
       '<span class="st" id="kt-adm-st"></span>' +
       '<label class="st">終了日時 <input type="datetime-local" id="kt-adm-dt"></label>' +
       '<button class="gold" id="kt-adm-save">日時を保存</button>' +
-      '<button id="kt-adm-close-now">今すぐWeb版を閉じる</button>' +
+      '<button id="kt-adm-promo">🎬 プロモ閉鎖</button>' +
+      '<button class="crimson" id="kt-adm-close-now">🔴 即時閉鎖</button>' +
       '<button id="kt-adm-back">カウントダウンに戻す</button>' +
       '<button id="kt-adm-reset">設定を初期化</button>' +
       '<button id="kt-adm-logout">ログアウト</button>';
@@ -136,14 +157,17 @@
       var v = admin.querySelector("#kt-adm-dt").value;
       if (v) { lsSet(LS_TARGET, new Date(v).toISOString()); apply(); }
     });
+    admin.querySelector("#kt-adm-promo").addEventListener("click", function () {
+      lsSet(LS_MODE, "promo"); ssDel(SS_FINALE); forcedClosed = false; apply();
+    });
     admin.querySelector("#kt-adm-close-now").addEventListener("click", function () {
       lsSet(LS_MODE, "closed"); apply();
     });
     admin.querySelector("#kt-adm-back").addEventListener("click", function () {
-      lsSet(LS_MODE, "countdown"); apply();
+      lsSet(LS_MODE, "countdown"); ssDel(SS_FINALE); forcedClosed = false; apply();
     });
     admin.querySelector("#kt-adm-reset").addEventListener("click", function () {
-      lsDel(LS_MODE); lsDel(LS_TARGET); apply();
+      lsDel(LS_MODE); lsDel(LS_TARGET); ssDel(SS_FINALE); forcedClosed = false; apply();
     });
     admin.querySelector("#kt-adm-logout").addEventListener("click", function () {
       try { sessionStorage.removeItem(SS_AUTH); } catch (e) {}
@@ -170,13 +194,64 @@
     var st = admin.querySelector("#kt-adm-st");
     if (!st) return;   // 未認証（ログインフォーム表示中）は操作系が無いので何もしない
     st.textContent =
-      "現在: " + (isClosed() ? "closed（App Store移行画面）" : "countdown") + " / 終了 " + target();
+      "現在: " + (isClosed() ? "closed（App Store移行画面）" : mode()) + " / 終了 " + target();
     var dt = admin.querySelector("#kt-adm-dt");
     if (!dt) return;
     var ms = targetMs();
     var d = new Date(ms === Infinity ? Date.now() : ms);
     dt.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
       "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function buildFinale() {
+    finale = document.createElement("div");
+    finale.id = "kt-mig-finale";
+    finale.innerHTML =
+      '<div class="fg-in">' +
+        '<img class="fg-logo" src="' + esc(CONFIG.ICON_BASE + "hg-kairi-logo.jpg") + '" alt="Hg kairi">' +
+        '<h1>ご愛顧ありがとうございました</h1>' +
+        '<p class="fmsg">これまで KAIRI TERMINAL SERIES Web版をご利用いただき、誠にありがとうございました。<br>' +
+        'Web版の提供はまもなく終了し、本サービスは公式 iOS アプリ（App Store）へ完全移行いたします。</p>' +
+        '<div class="fcount">あと <b id="kt-fg-sec">' + CONFIG.PROMO_SECONDS + '</b> 秒で Web 版を終了し、公式 iOS アプリへ完全移行します</div>' +
+        '<div class="fbar"><i id="kt-fg-bar"></i></div>' +
+        '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
+      '</div>';
+    return finale;
+  }
+
+  function renderFinale() {
+    if (!finale) return;
+    var sec = finale.querySelector("#kt-fg-sec");
+    if (sec) sec.textContent = finaleRemain;
+    var bar = finale.querySelector("#kt-fg-bar");
+    if (bar) bar.style.transform = "scaleX(" + (finaleRemain / CONFIG.PROMO_SECONDS) + ")";
+  }
+
+  function runFinale() {
+    if (finaleActive) return;
+    ssSet(SS_FINALE, "1");
+    finaleActive = true;
+    finaleRemain = CONFIG.PROMO_SECONDS;
+    renderFinale();
+    apply();
+    finaleTimer = setInterval(function () {
+      finaleRemain--;
+      renderFinale();
+      if (finaleRemain <= 0) {
+        clearInterval(finaleTimer); finaleTimer = null;
+        finaleActive = false;
+        forcedClosed = true;     // 18秒経過 → 完全閉鎖（App Store移行画面）へ
+        apply();
+      }
+    }, 1000);
+  }
+
+  function maybeRunFinale() {
+    if (finaleActive) return;
+    if (!isPromo()) return;
+    if (isClosed()) return;
+    if (promoDone()) { forcedClosed = true; return; }   // 同一セッションで再生済み → 閉鎖扱い
+    runFinale();
   }
 
   function build() {
@@ -224,9 +299,12 @@
       '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
       '<div class="foot">KAIRI TERMINAL SERIES — サポートは各アプリのサポートページより承ります。</div>';
 
+    buildFinale();
+
     root.appendChild(bar);
     root.appendChild(promo);
     root.appendChild(landing);
+    root.appendChild(finale);
     root.appendChild(modal);
     document.body.insertBefore(root, document.body.firstChild);  // 通知バーをページ最上部へ
     if (isAdmin) root.appendChild(buildAdmin());
@@ -245,19 +323,24 @@
   }
 
   function apply() {
+    maybeRunFinale();
     var closed = isClosed();
+    var playing = finaleActive && !closed;
     document.body.classList.toggle("kt-mig-closed", closed);
+    document.body.classList.toggle("kt-mig-finale-on", playing);
     landing.classList.toggle("on", closed);
-    bar.style.display = (closed || bar.dataset.off === "1") ? "none" : "";
-    promo.style.display = (closed || ss(SS_PROMO) === "1") ? "none" : "";
-    if (closed) { closeModal(); } else { tick(); }
+    if (finale) finale.classList.toggle("on", playing);
+    bar.style.display = (closed || playing || bar.dataset.off === "1") ? "none" : "";
+    promo.style.display = (closed || playing || ss(SS_PROMO) === "1") ? "none" : "";
+    if (closed) { closeModal(); }
+    else if (!playing) { tick(); }
     if (admin) syncAdmin();
   }
 
   function start() {
     build();
     apply();
-    setInterval(function () { if (!isClosed()) tick(); }, 1000);
+    setInterval(function () { if (!finaleActive && !isClosed()) tick(); }, 1000);
   }
 
   if (document.body) start();
