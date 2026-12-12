@@ -21,7 +21,8 @@
     MIGRATION_MODE: "countdown",                          // 'countdown' | 'closed'
     CLOSE_TARGET_DATE: "2026-12-31T23:59:59+09:00",       // この日時を過ぎると自動で閉鎖
     PORTAL_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/",
-    ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/"
+    ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/",
+    ADMIN_PASSWORD: "kairi-admin-2026"                      // ?admin=close の管理操作に必須（一般閲覧者は操作不可）
   };
 
   var APPS = [
@@ -46,7 +47,7 @@
       support: "https://mopfyui99201-ui.github.io/hibiscus-analyzer-legal/support.html" }
   ];
 
-  var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed";
+  var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed", SS_AUTH = "kt_admin_auth";
   var isAdmin = (new URLSearchParams(location.search).get("admin") === "close");
   var root, bar, promo, modal, landing, admin;
 
@@ -59,7 +60,7 @@
     "#kt-mig-close{position:fixed;top:16px;right:18px;z-index:2147483601;background:none;border:1px solid rgba(212,175,55,.5);color:#D4AF37;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}",
     "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}#kt-mig-landing .foot{margin-top:28px;color:#6f7887;font-size:11px}",
     "body.kt-mig-closed > *:not(#kt-mig-root){display:none !important}",
-    "#kt-mig-admin{position:fixed;left:0;right:0;bottom:0;z-index:2147483700;background:#0b0e14;border-top:2px solid #D4AF37;color:#e2e8f0;font:12px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#kt-mig-admin .lbl{color:#D4AF37;font-weight:700}#kt-mig-admin input[type=datetime-local]{background:#05070B;color:#F2E7C8;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-size:12px}#kt-mig-admin button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}#kt-mig-admin button.gold{background:#D4AF37;color:#1a1607;border-color:#D4AF37;font-weight:700}#kt-mig-admin .st{color:#9aa3b2}"
+    "#kt-mig-admin{position:fixed;left:0;right:0;bottom:0;z-index:2147483700;background:#0b0e14;border-top:2px solid #D4AF37;color:#e2e8f0;font:12px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#kt-mig-admin .lbl{color:#D4AF37;font-weight:700}#kt-mig-admin input[type=datetime-local],#kt-mig-admin input[type=password]{background:#05070B;color:#F2E7C8;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-size:12px}#kt-mig-admin button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}#kt-mig-admin button.gold{background:#D4AF37;color:#1a1607;border-color:#D4AF37;font-weight:700}#kt-mig-admin .st{color:#9aa3b2}"
   ].join("\n");
 
   var styleEl = document.createElement("style");
@@ -96,9 +97,32 @@
   function openModal() { modal.classList.add("on"); }
   function closeModal() { modal.classList.remove("on"); }
 
+  function isAuthed() { return ss(SS_AUTH) === "1"; }
+
   function buildAdmin() {
     admin = document.createElement("div");
     admin.id = "kt-mig-admin";
+    renderAdmin();
+    return admin;
+  }
+
+  function renderAdmin() {
+    if (!admin) return;
+    if (!isAuthed()) {
+      // パスワード未認証：ログインフォームのみ表示（日時変更・閉鎖などの操作系は一切出さない）
+      admin.innerHTML =
+        '<span class="lbl">🔒 管理者ログイン (?admin=close)</span>' +
+        '<label class="st">パスワード <input type="password" id="kt-adm-pw" autocomplete="current-password"></label>' +
+        '<button class="gold" id="kt-adm-login">認証</button>' +
+        '<span class="st" id="kt-adm-msg"></span>';
+      admin.querySelector("#kt-adm-login").addEventListener("click", doLogin);
+      admin.querySelector("#kt-adm-pw").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") doLogin();
+      });
+      var pw = admin.querySelector("#kt-adm-pw");
+      if (pw) pw.focus();
+      return;
+    }
     admin.innerHTML =
       '<span class="lbl">移行モード管理 (?admin=close)</span>' +
       '<span class="st" id="kt-adm-st"></span>' +
@@ -106,7 +130,8 @@
       '<button class="gold" id="kt-adm-save">日時を保存</button>' +
       '<button id="kt-adm-close-now">今すぐWeb版を閉じる</button>' +
       '<button id="kt-adm-back">カウントダウンに戻す</button>' +
-      '<button id="kt-adm-reset">設定を初期化</button>';
+      '<button id="kt-adm-reset">設定を初期化</button>' +
+      '<button id="kt-adm-logout">ログアウト</button>';
     admin.querySelector("#kt-adm-save").addEventListener("click", function () {
       var v = admin.querySelector("#kt-adm-dt").value;
       if (v) { lsSet(LS_TARGET, new Date(v).toISOString()); apply(); }
@@ -120,14 +145,34 @@
     admin.querySelector("#kt-adm-reset").addEventListener("click", function () {
       lsDel(LS_MODE); lsDel(LS_TARGET); apply();
     });
-    return admin;
+    admin.querySelector("#kt-adm-logout").addEventListener("click", function () {
+      try { sessionStorage.removeItem(SS_AUTH); } catch (e) {}
+      renderAdmin();
+    });
+    syncAdmin();
+  }
+
+  function doLogin() {
+    var input = admin.querySelector("#kt-adm-pw");
+    var v = input ? input.value : "";
+    if (v === CONFIG.ADMIN_PASSWORD) {
+      ssSet(SS_AUTH, "1");
+      renderAdmin();
+    } else {
+      var msg = admin.querySelector("#kt-adm-msg");
+      if (msg) msg.textContent = "パスワードが違います";
+      if (input) { input.value = ""; input.focus(); }
+    }
   }
 
   function syncAdmin() {
     if (!admin) return;
-    admin.querySelector("#kt-adm-st").textContent =
+    var st = admin.querySelector("#kt-adm-st");
+    if (!st) return;   // 未認証（ログインフォーム表示中）は操作系が無いので何もしない
+    st.textContent =
       "現在: " + (isClosed() ? "closed（App Store移行画面）" : "countdown") + " / 終了 " + target();
     var dt = admin.querySelector("#kt-adm-dt");
+    if (!dt) return;
     var ms = targetMs();
     var d = new Date(ms === Infinity ? Date.now() : ms);
     dt.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
