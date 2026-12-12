@@ -1,0 +1,220 @@
+/* =========================================================================
+ * appstore-migration.js — KAIRI TERMINAL SERIES 共通「App Store移行」モジュール
+ * -------------------------------------------------------------------------
+ * このファイル1つを各Web版（index.html の </body> 直前）に読み込むだけで：
+ *   1. 画面上部にカウントダウン通知バー（ダーク×ゴールド）を表示
+ *   2. 4アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Storeリンク）
+ *   3. ワンボタンでWeb版の無料ツールを完全ロックし、App Store専用案内画面へ切替
+ *
+ * ── 運営（管理者）向け設定 ──────────────────────────────────────────────
+ *  [A] 全ユーザー一括切替：CONFIG.MIGRATION_MODE を 'countdown' →
+ *        'closed' へ書き換えて再デプロイするだけ。
+ *  [B] 終了日時の指定変更：CONFIG.CLOSE_TARGET_DATE を書き換えるか、
+ *        URL末尾に ?admin=close を付けて開く管理パネルのカレンダー/時刻で
+ *        自由に設定・保存（その操作は当該ブラウザに保存）。
+ *  [C] 終了日時 CLOSE_TARGET_DATE を過ぎた場合は自動的に 'closed' へ切替。
+ * ========================================================================= */
+(function () {
+  "use strict";
+
+  var CONFIG = {
+    MIGRATION_MODE: "countdown",                          // 'countdown' | 'closed'
+    CLOSE_TARGET_DATE: "2026-12-31T23:59:59+09:00",       // この日時を過ぎると自動で閉鎖
+    PORTAL_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/",
+    ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/"
+  };
+
+  var APPS = [
+    { id: "kairos", name: "KAIROS FX", icon: "kairos.png",
+      tagline: "FX市場分析・マルチ通貨・損益シミュレーター",
+      price: "基本無料 ／ VIP 月額480円・年額3,980円",
+      url: "https://apps.apple.com/jp/search?term=KAIROS%20FX", support: "" },
+    { id: "equus", name: "EQUUS AI", icon: "equus.png",
+      tagline: "競馬5大ファクター分析・資金配分シミュレーション",
+      price: "基本無料 ／ VIP 月額980円・年額7,890円",
+      url: "https://apps.apple.com/jp/search?term=EQUUS%20AI",
+      support: "https://mopfyui99201-ui.github.io/equus-ai-legal/support.html" },
+    { id: "striker", name: "STRIKER TERMINAL", icon: "striker.png",
+      tagline: "サッカーAI勝敗予想・totoマルチ買い最適化",
+      price: "基本無料 ／ VIP 月額1,280円・年額9,800円",
+      url: "https://apps.apple.com/jp/search?term=STRIKER%20TERMINAL",
+      support: "https://mopfyui99201-ui.github.io/striker-terminal-legal/support.html" },
+    { id: "crown", name: "CROWN COUNTER", icon: "crown.png",
+      tagline: "30φ設定判別＆小役カウンター",
+      price: "本体980円 買い切り ／ 広告非表示 480円",
+      url: "https://apps.apple.com/jp/search?term=CROWN%20COUNTER",
+      support: "https://mopfyui99201-ui.github.io/hibiscus-analyzer-legal/support.html" }
+  ];
+
+  var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed";
+  var isAdmin = (new URLSearchParams(location.search).get("admin") === "close");
+  var root, bar, promo, modal, landing, admin;
+
+  var CSS = [
+    "#kt-mig-root,#kt-mig-root *{box-sizing:border-box}",
+    "#kt-mig-bar{position:relative;z-index:2147483000;background:linear-gradient(90deg,#05070B,#12100a 50%,#05070B);border-bottom:1px solid rgba(212,175,55,.45);color:#F2E7C8;font:600 13px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 44px 9px 14px;text-align:center;letter-spacing:.02em}#kt-mig-bar b{color:#D4AF37;font-variant-numeric:tabular-nums}#kt-mig-bar .x{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#8a93a3;font-size:15px;border:0;background:none}",
+    "#kt-mig-promo{position:fixed;right:14px;bottom:14px;z-index:2147482000;background:linear-gradient(160deg,#0b0e14,#05070B);border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6);max-width:min(340px,92vw)}#kt-mig-promo .ttl{color:#D4AF37;font:600 11px/1.4 Georgia,serif;letter-spacing:.12em;margin:0 0 8px}#kt-mig-promo .row{display:flex;gap:8px;align-items:center}#kt-mig-promo .ic{width:42px;height:42px;border-radius:10px;border:1px solid rgba(212,175,55,.45);cursor:pointer}#kt-mig-promo .go{margin-left:auto;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;border:0;border-radius:8px;font:700 11px/1 -apple-system,sans-serif;padding:8px 10px;cursor:pointer}#kt-mig-promo .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#8a93a3;cursor:pointer;font-size:13px}",
+    "#kt-mig-modal{position:fixed;inset:0;z-index:2147483600;background:rgba(3,4,7,.82);display:none;overflow-y:auto;padding:24px 14px}#kt-mig-modal.on{display:block}#kt-mig-modal .box{max-width:760px;margin:24px auto;background:#05070B;border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:22px}#kt-mig-modal h2{font:600 17px/1.4 Georgia,serif;color:#D4AF37;letter-spacing:.14em;margin:0 0 4px}#kt-mig-modal p.sub{color:#9aa3b2;font:400 12px/1.6 sans-serif;margin:0 0 18px}#kt-mig-modal .grid,#kt-mig-landing .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}",
+    ".kt-app{background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.22);border-radius:12px;padding:14px}.kt-app img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(212,175,55,.5)}.kt-app h3{font:600 14px/1.4 Georgia,serif;color:#F2E7C8;margin:8px 0 4px}.kt-app .tag{color:#9aa3b2;font-size:11.5px;line-height:1.5;margin:0 0 8px}.kt-app .price{color:#D4AF37;font-size:11px;margin-bottom:10px}.kt-app a.btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;font:700 12px/1 sans-serif;border-radius:8px;padding:9px}.kt-app a.sup{display:block;text-align:center;margin-top:7px;color:#8a93a3;font-size:11px;text-decoration:none}",
+    "#kt-mig-close{position:fixed;top:16px;right:18px;z-index:2147483601;background:none;border:1px solid rgba(212,175,55,.5);color:#D4AF37;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}",
+    "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}#kt-mig-landing .foot{margin-top:28px;color:#6f7887;font-size:11px}",
+    "body.kt-mig-closed > *:not(#kt-mig-root){display:none !important}",
+    "#kt-mig-admin{position:fixed;left:0;right:0;bottom:0;z-index:2147483700;background:#0b0e14;border-top:2px solid #D4AF37;color:#e2e8f0;font:12px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#kt-mig-admin .lbl{color:#D4AF37;font-weight:700}#kt-mig-admin input[type=datetime-local]{background:#05070B;color:#F2E7C8;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-size:12px}#kt-mig-admin button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}#kt-mig-admin button.gold{background:#D4AF37;color:#1a1607;border-color:#D4AF37;font-weight:700}#kt-mig-admin .st{color:#9aa3b2}"
+  ].join("\n");
+
+  var styleEl = document.createElement("style");
+  styleEl.textContent = CSS;
+  document.head.appendChild(styleEl);
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function ss(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function mode() { return ls(LS_MODE) || CONFIG.MIGRATION_MODE; }
+  function target() { return ls(LS_TARGET) || CONFIG.CLOSE_TARGET_DATE; }
+  function targetMs() { var t = Date.parse(target()); return isNaN(t) ? Infinity : t; }
+  function isClosed() { return mode() === "closed" || Date.now() >= targetMs(); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function appCard(a) {
+    var sup = a.support
+      ? '<a class="sup" href="' + esc(a.support) + '" target="_blank" rel="noopener">サポートページ</a>' : "";
+    return '<div class="kt-app">' +
+      '<img src="' + esc(CONFIG.ICON_BASE + a.icon) + '" alt="' + esc(a.name) + '" loading="lazy">' +
+      '<h3>' + esc(a.name) + '</h3>' +
+      '<p class="tag">' + esc(a.tagline) + '</p>' +
+      '<div class="price">' + esc(a.price) + '</div>' +
+      '<a class="btn" href="' + esc(a.url) + '" target="_blank" rel="noopener">App Store でダウンロード</a>' +
+      sup + '</div>';
+  }
+
+  function openModal() { modal.classList.add("on"); }
+  function closeModal() { modal.classList.remove("on"); }
+
+  function buildAdmin() {
+    admin = document.createElement("div");
+    admin.id = "kt-mig-admin";
+    admin.innerHTML =
+      '<span class="lbl">移行モード管理 (?admin=close)</span>' +
+      '<span class="st" id="kt-adm-st"></span>' +
+      '<label class="st">終了日時 <input type="datetime-local" id="kt-adm-dt"></label>' +
+      '<button class="gold" id="kt-adm-save">日時を保存</button>' +
+      '<button id="kt-adm-close-now">今すぐWeb版を閉じる</button>' +
+      '<button id="kt-adm-back">カウントダウンに戻す</button>' +
+      '<button id="kt-adm-reset">設定を初期化</button>';
+    admin.querySelector("#kt-adm-save").addEventListener("click", function () {
+      var v = admin.querySelector("#kt-adm-dt").value;
+      if (v) { lsSet(LS_TARGET, new Date(v).toISOString()); apply(); }
+    });
+    admin.querySelector("#kt-adm-close-now").addEventListener("click", function () {
+      lsSet(LS_MODE, "closed"); apply();
+    });
+    admin.querySelector("#kt-adm-back").addEventListener("click", function () {
+      lsSet(LS_MODE, "countdown"); apply();
+    });
+    admin.querySelector("#kt-adm-reset").addEventListener("click", function () {
+      lsDel(LS_MODE); lsDel(LS_TARGET); apply();
+    });
+    return admin;
+  }
+
+  function syncAdmin() {
+    if (!admin) return;
+    admin.querySelector("#kt-adm-st").textContent =
+      "現在: " + (isClosed() ? "closed（App Store移行画面）" : "countdown") + " / 終了 " + target();
+    var dt = admin.querySelector("#kt-adm-dt");
+    var ms = targetMs();
+    var d = new Date(ms === Infinity ? Date.now() : ms);
+    dt.value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function build() {
+    root = document.createElement("div");
+    root.id = "kt-mig-root";
+
+    bar = document.createElement("div");
+    bar.id = "kt-mig-bar";
+    bar.innerHTML = '<span id="kt-mig-count"></span>' +
+      '<button class="x" title="閉じる" aria-label="閉じる">&times;</button>';
+    bar.querySelector(".x").addEventListener("click", function () {
+      bar.dataset.off = "1"; bar.style.display = "none";
+    });
+
+    promo = document.createElement("div");
+    promo.id = "kt-mig-promo";
+    promo.innerHTML = '<button class="x" title="閉じる">&times;</button>' +
+      '<p class="ttl">KAIRI TERMINAL SERIES</p><div class="row">' +
+      APPS.map(function (a) {
+        return '<img class="ic" src="' + esc(CONFIG.ICON_BASE + a.icon) +
+          '" alt="' + esc(a.name) + '" title="' + esc(a.name) + '">';
+      }).join("") + '<button class="go">4アプリを見る</button></div>';
+    promo.querySelector(".x").addEventListener("click", function () {
+      promo.style.display = "none"; ssSet(SS_PROMO, "1");
+    });
+    promo.querySelector(".go").addEventListener("click", openModal);
+    promo.querySelectorAll(".ic").forEach(function (im) { im.addEventListener("click", openModal); });
+
+    modal = document.createElement("div");
+    modal.id = "kt-mig-modal";
+    modal.innerHTML = '<button id="kt-mig-close" title="閉じる">&times;</button><div class="box">' +
+      '<h2>KAIRI TERMINAL SERIES</h2>' +
+      '<p class="sub">公式iOSアプリ（App Store）— 4アプリ ラインナップ</p>' +
+      '<div class="grid">' + APPS.map(appCard).join("") + '</div></div>';
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+    modal.querySelector("#kt-mig-close").addEventListener("click", closeModal);
+
+    landing = document.createElement("div");
+    landing.id = "kt-mig-landing";
+    landing.innerHTML =
+      '<img class="logo" src="' + esc(CONFIG.ICON_BASE + "hg-kairi-logo.jpg") + '" alt="Hg kairi">' +
+      '<h1>本サービスはApp Store公式iOSアプリへ完全移行しました</h1>' +
+      '<p class="lead">Web版の無料ツールは提供を終了しました。' +
+      '以下の公式iOSアプリ（App Store）からご利用ください。</p>' +
+      '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
+      '<div class="foot">KAIRI TERMINAL SERIES — サポートは各アプリのサポートページより承ります。</div>';
+
+    root.appendChild(bar);
+    root.appendChild(promo);
+    root.appendChild(landing);
+    root.appendChild(modal);
+    document.body.insertBefore(root, document.body.firstChild);  // 通知バーをページ最上部へ
+    if (isAdmin) root.appendChild(buildAdmin());
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+  }
+
+  function tick() {
+    var diff = targetMs() - Date.now();
+    if (diff <= 0) { apply(); return; }
+    var s = Math.floor(diff / 1000);
+    var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60), sec = s % 60;
+    bar.querySelector("#kt-mig-count").innerHTML =
+      "🎉 公式iOSアプリ版（App Store）リリース準備中！Web版終了まであと " +
+      "<b>" + d + "</b>日 <b>" + h + "</b>時間 <b>" + m + "</b>分 <b>" + sec + "</b>秒";
+  }
+
+  function apply() {
+    var closed = isClosed();
+    document.body.classList.toggle("kt-mig-closed", closed);
+    landing.classList.toggle("on", closed);
+    bar.style.display = (closed || bar.dataset.off === "1") ? "none" : "";
+    promo.style.display = (closed || ss(SS_PROMO) === "1") ? "none" : "";
+    if (closed) { closeModal(); } else { tick(); }
+    if (admin) syncAdmin();
+  }
+
+  function start() {
+    build();
+    apply();
+    setInterval(function () { if (!isClosed()) tick(); }, 1000);
+  }
+
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start);
+})();
