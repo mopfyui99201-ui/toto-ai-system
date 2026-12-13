@@ -300,8 +300,8 @@
       '以下の公式iOSアプリ（App Store）からご利用ください。</p>' +
       '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
       '<a class="kt-portal" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener">' +
-        '<span class="pi">📊</span><span><span class="pt">公式総合ポータル（最新AI分析コラム・厳選サービス案内）はこちら</span>' +
-        '<span class="ps">最新情報ポータル — 4ジャンル別の実践解説コラムと厳選サービス情報を掲載中</span></span></a>' +
+        '<span class="pi">📊</span><span><span class="pt">APEX INSIGHT（全ジャンル総合情報ポータル）はこちら</span>' +
+        '<span class="ps">AIデータ分析ツール・お得情報・人気サービスを一元集約</span></span></a>' +
       '<div class="foot">KAIRI TERMINAL SERIES — サポートは各アプリのサポートページより承ります。</div>';
 
     buildFinale();
