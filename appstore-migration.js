@@ -3,7 +3,7 @@
  * -------------------------------------------------------------------------
  * このファイル1つを各Web版（index.html の </body> 直前）に読み込むだけで：
  *   1. 画面上部にカウントダウン通知バー（ダーク×ゴールド）を表示
- *   2. 4アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Storeリンク）
+ *   2. 5アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Storeリンク）
  *   3. ワンボタンでWeb版の無料ツールを完全ロックし、App Store専用案内画面へ切替
  *   4. 🎬 18秒フィナーレ演出つきの「プロモーション閉鎖」／🔴「即時一発閉鎖」の2モード
  *
@@ -45,7 +45,12 @@
       tagline: "30φ設定判別＆小役カウンター",
       price: "本体980円 買い切り ／ 広告非表示 480円",
       url: "https://apps.apple.com/jp/search?term=CROWN%20COUNTER",
-      support: "https://mopfyui99201-ui.github.io/hibiscus-analyzer-legal/support.html" }
+      support: "https://mopfyui99201-ui.github.io/hibiscus-analyzer-legal/support.html" },
+    { id: "comedian", name: "舞台裏のフルレバ芸人", icon: "comedian-icon.png",
+      tagline: "お笑い成長＆期待値シミュレーション（無料）",
+      price: "無料プレイ ／ 全11話",
+      url: "https://apps.apple.com/jp/search?term=%E8%88%9E%E5%8F%B0%E8%A3%8F%E3%81%AE%E3%83%95%E3%83%AB%E3%83%AC%E3%83%90%E8%8A%B8%E4%BA%BA",
+      support: "" }
   ];
 
   var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed",
@@ -78,7 +83,7 @@
     "#kt-mig-finale .fcount b{color:#E7CD82;font-size:32px;font-variant-numeric:tabular-nums;padding:0 6px;text-shadow:0 0 22px rgba(212,175,55,.7)}",
     "#kt-mig-finale .fbar{width:min(520px,86vw);height:6px;border-radius:6px;background:rgba(212,175,55,.18);margin:16px auto 28px;overflow:hidden}",
     "#kt-mig-finale .fbar i{display:block;height:100%;transform-origin:left;transition:transform 1s linear;background:linear-gradient(90deg,#E7CD82,#E11D48)}",
-    "#kt-mig-finale .grid{text-align:left}",
+    "#kt-mig-finale .grid{text-align:left;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}",
     "#kt-mig-admin{position:fixed;left:0;right:0;bottom:0;z-index:2147483700;background:#0b0e14;border-top:2px solid #D4AF37;color:#e2e8f0;font:12px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#kt-mig-admin .lbl{color:#D4AF37;font-weight:700}#kt-mig-admin input[type=datetime-local],#kt-mig-admin input[type=password]{background:#05070B;color:#F2E7C8;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-size:12px}#kt-mig-admin button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}#kt-mig-admin button.gold{background:#D4AF37;color:#1a1607;border-color:#D4AF37;font-weight:700}#kt-mig-admin button.crimson{background:#E11D48;color:#fff;border-color:#E11D48;font-weight:700}#kt-mig-admin .st{color:#9aa3b2}"
   ].join("\n");
 
@@ -275,7 +280,7 @@
       APPS.map(function (a) {
         return '<img class="ic" src="' + esc(CONFIG.ICON_BASE + a.icon) +
           '" alt="' + esc(a.name) + '" title="' + esc(a.name) + '">';
-      }).join("") + '<button class="go">4アプリを見る</button></div>';
+      }).join("") + '<button class="go">5アプリを見る</button></div>';
     promo.querySelector(".x").addEventListener("click", function () {
       promo.style.display = "none"; ssSet(SS_PROMO, "1");
     });
@@ -286,7 +291,7 @@
     modal.id = "kt-mig-modal";
     modal.innerHTML = '<button id="kt-mig-close" title="閉じる">&times;</button><div class="box">' +
       '<h2>KAIRI TERMINAL SERIES</h2>' +
-      '<p class="sub">公式iOSアプリ（App Store）— 4アプリ ラインナップ</p>' +
+      '<p class="sub">公式iOSアプリ（App Store）— 5アプリ ラインナップ</p>' +
       '<div class="grid">' + APPS.map(appCard).join("") + '</div></div>';
     modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
     modal.querySelector("#kt-mig-close").addEventListener("click", closeModal);
