@@ -19,7 +19,7 @@
 
   var CONFIG = {
     MIGRATION_MODE: "countdown",                               // 'countdown' | 'promo' | 'closed' | 'off'（off=通知・閉鎖UIを一切出さない永久稼働）
-    CLOSE_TARGET_DATE: "2026-12-31T15:00:00.000Z",       // この日時を過ぎると自動で閉鎖（off の場合は無効）
+    CLOSE_TARGET_DATE: "2026-12-31T23:59:00+09:00",       // この日時を過ぎると自動で閉鎖（off の場合は無効）
     PROMO_SECONDS: 18,                                     // 🎬 プロモーション閉鎖の演出秒数
     PORTAL_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/",
     ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/",
