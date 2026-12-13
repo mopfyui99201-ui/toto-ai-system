@@ -18,8 +18,8 @@
   "use strict";
 
   var CONFIG = {
-    MIGRATION_MODE: "countdown",                          // 'countdown' | 'promo' | 'closed'
-    CLOSE_TARGET_DATE: "2026-12-31T14:59:00.000Z",       // この日時を過ぎると自動で閉鎖
+    MIGRATION_MODE: "countdown",                               // 'countdown' | 'promo' | 'closed' | 'off'（off=通知・閉鎖UIを一切出さない永久稼働）
+    CLOSE_TARGET_DATE: "2026-12-31T14:59:00.000Z",       // この日時を過ぎると自動で閉鎖（off の場合は無効）
     PROMO_SECONDS: 18,                                     // 🎬 プロモーション閉鎖の演出秒数
     PORTAL_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/",
     ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/",
@@ -61,7 +61,9 @@
     "#kt-mig-modal{position:fixed;inset:0;z-index:2147483600;background:rgba(3,4,7,.82);display:none;overflow-y:auto;padding:24px 14px}#kt-mig-modal.on{display:block}#kt-mig-modal .box{max-width:760px;margin:24px auto;background:#05070B;border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:22px}#kt-mig-modal h2{font:600 17px/1.4 Georgia,serif;color:#D4AF37;letter-spacing:.14em;margin:0 0 4px}#kt-mig-modal p.sub{color:#9aa3b2;font:400 12px/1.6 sans-serif;margin:0 0 18px}#kt-mig-modal .grid,#kt-mig-landing .grid,#kt-mig-finale .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}",
     ".kt-app{background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.22);border-radius:12px;padding:14px}.kt-app img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(212,175,55,.5)}.kt-app h3{font:600 14px/1.4 Georgia,serif;color:#F2E7C8;margin:8px 0 4px}.kt-app .tag{color:#9aa3b2;font-size:11.5px;line-height:1.5;margin:0 0 8px}.kt-app .price{color:#D4AF37;font-size:11px;margin-bottom:10px}.kt-app a.btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;font:700 12px/1 sans-serif;border-radius:8px;padding:9px}.kt-app a.sup{display:block;text-align:center;margin-top:7px;color:#8a93a3;font-size:11px;text-decoration:none}",
     "#kt-mig-close{position:fixed;top:16px;right:18px;z-index:2147483601;background:none;border:1px solid rgba(212,175,55,.5);color:#D4AF37;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}",
-    "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}#kt-mig-landing .foot{margin-top:28px;color:#6f7887;font-size:11px}",
+    "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}",
+    "#kt-mig-landing .kt-portal{display:flex;align-items:center;gap:12px;max-width:860px;margin:22px auto 0;padding:16px 18px;border-radius:14px;text-decoration:none;color:#F2E7C8;text-align:left;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.55);box-shadow:0 0 24px rgba(212,175,55,.15);transition:transform .2s,border-color .2s}#kt-mig-landing .kt-portal:hover{transform:translateY(-2px);border-color:#D4AF37}#kt-mig-landing .kt-portal .pi{font-size:26px;line-height:1}#kt-mig-landing .kt-portal .pt{display:block;font:600 14px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.05em}#kt-mig-landing .kt-portal .ps{display:block;font-size:11.5px;color:#9aa3b2;margin-top:3px}",
+    "#kt-mig-landing .foot{margin-top:28px;color:#6f7887;font-size:11px}",
     "body.kt-mig-closed > *:not(#kt-mig-root){display:none !important}",
     "#kt-mig-finale{position:fixed;inset:0;z-index:2147483540;background:radial-gradient(circle at 50% 28%,#14110a,#04060A 66%);display:none;overflow-y:auto;text-align:center;padding:46px 16px 60px}#kt-mig-finale.on{display:block}",
     "body.kt-mig-finale-on > *:not(#kt-mig-root){display:none !important}",
@@ -297,6 +299,9 @@
       '<p class="lead">Web版の無料ツールは提供を終了しました。' +
       '以下の公式iOSアプリ（App Store）からご利用ください。</p>' +
       '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
+      '<a class="kt-portal" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener">' +
+        '<span class="pi">📊</span><span><span class="pt">公式総合ポータル（最新AI分析コラム・厳選サービス案内）はこちら</span>' +
+        '<span class="ps">最新情報ポータル — 4ジャンル別の実践解説コラムと厳選サービス情報を掲載中</span></span></a>' +
       '<div class="foot">KAIRI TERMINAL SERIES — サポートは各アプリのサポートページより承ります。</div>';
 
     buildFinale();
@@ -323,6 +328,18 @@
   }
 
   function apply() {
+    // 'off' = 永久稼働モード：カウントダウン・プロモ・閉鎖UIを一切表示しない（管理者のみ操作可）
+    if (mode() === "off") {
+      root.style.display = isAdmin ? "" : "none";
+      if (!isAdmin) return;
+      document.body.classList.remove("kt-mig-closed", "kt-mig-finale-on");
+      [bar, promo, landing, finale, modal].forEach(function (el) {
+        if (el) { el.style.display = "none"; el.classList.remove("on"); }
+      });
+      if (admin) syncAdmin();
+      return;
+    }
+    root.style.display = "";
     maybeRunFinale();
     var closed = isClosed();
     var playing = finaleActive && !closed;
@@ -340,7 +357,7 @@
   function start() {
     build();
     apply();
-    setInterval(function () { if (!finaleActive && !isClosed()) tick(); }, 1000);
+    setInterval(function () { if (!finaleActive && !isClosed() && mode() !== "off") tick(); }, 1000);
   }
 
   if (document.body) start();
