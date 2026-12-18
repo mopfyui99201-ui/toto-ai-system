@@ -300,7 +300,9 @@
     modal.innerHTML = '<button id="kt-mig-close" title="閉じる">&times;</button><div class="box">' +
       '<h2>KAIRI TERMINAL SERIES</h2>' +
       '<p class="sub">公式iOS / macOS / Webアプリ — 6アプリ ラインナップ</p>' +
-      '<div class="grid">' + APPS.map(appCard).join("") + '</div></div>';
+      '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
+      '<a class="kt-portal" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;margin-top:16px;padding:13px 16px;border-radius:12px;text-decoration:none;color:#F2E7C8;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.55)">' +
+        '<span style="font-size:13px;font-weight:700;color:#D4AF37;font-family:Georgia,serif">APEX INSIGHT（総合情報ポータル）を見る ↗</span></a></div>';
     modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
     modal.querySelector("#kt-mig-close").addEventListener("click", closeModal);
 
