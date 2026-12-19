@@ -3,7 +3,7 @@
  * -------------------------------------------------------------------------
  * このファイル1つを各Web版（index.html の </body> 直前）に読み込むだけで：
  *   1. 画面上部にカウントダウン通知バー（ダーク×ゴールド）を表示
- *   2. 5アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Storeリンク）
+ *   2. 全7アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Store/ポータルリンク）
  *   3. ワンボタンでWeb版の無料ツールを完全ロックし、App Store専用案内画面へ切替
  *   4.  18秒フィナーレ演出つきの「プロモーション閉鎖」／「即時一発閉鎖」の2モード
  *
@@ -23,45 +23,58 @@
     PROMO_SECONDS: 18,                                     //  プロモーション閉鎖の演出秒数
     PORTAL_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/",
     ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/",
+    WEB_STATE_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/web-apps-state.js",
     ADMIN_PASSWORD: "kairi-admin-2026"                      // ?admin=close の管理操作に必須（一般閲覧者は操作不可）
   };
 
   var APPS = [
+    { id: "comedian", name: "舞台裏のフルレバ芸人", icon: "comedian-icon.png",
+      tagline: "お笑い成長＆期待値シミュレーション（無料）",
+      price: "無料プレイ ／ 全11話",
+      url: "https://apps.apple.com/jp/app/id6846773171",
+      status: "live", anchor: "comedian-promo", support: "" },
+    { id: "luxe", name: "LUXE AVENUE - Tokyo", icon: "luxe-avenue.png",
+      tagline: "超高級セレブ街ドット絵ライフ・シミュレーション",
+      price: "基本プレイ無料（iPhone Web版対応 / App Store近日公開）",
+      url: "https://luxe-avenue-tokyo.vercel.app/",
+      ctaLabel: "Web版ですぐ遊ぶ（iPhone・スマホ対応）",
+      status: "web", anchor: "luxe-avenue",
+      support: "https://luxe-avenue-tokyo.vercel.app/support.html" },
     { id: "kairos", name: "KAIROS FX", icon: "kairos.png",
       tagline: "FX市場分析・マルチ通貨・損益シミュレーター",
       price: "基本無料 ／ VIP 月額480円・年額3,980円",
-      url: "https://apps.apple.com/jp/search?term=KAIROS%20FX", support: "" },
+      url: "https://apps.apple.com/jp/search?term=KAIROS%20FX",
+      trial: "fx", anchor: "kairos-fx", support: "" },
     { id: "equus", name: "EQUUS AI", icon: "equus.png",
       tagline: "競馬5大ファクター分析・資金配分シミュレーション",
       price: "基本無料 ／ VIP 月額980円・年額7,890円",
       url: "https://apps.apple.com/jp/search?term=EQUUS%20AI",
+      trial: "keiba", anchor: "equus-ai",
       support: "https://mopfyui99201-ui.github.io/equus-ai-legal/support.html" },
     { id: "striker", name: "STRIKER TERMINAL", icon: "striker.png",
       tagline: "サッカーAI勝敗予想・totoマルチ買い最適化",
       price: "基本無料 ／ VIP 月額1,280円・年額9,800円",
       url: "https://apps.apple.com/jp/search?term=STRIKER%20TERMINAL",
+      trial: "toto", anchor: "striker-terminal",
       support: "https://mopfyui99201-ui.github.io/striker-terminal-legal/support.html" },
     { id: "crown", name: "CROWN COUNTER", icon: "crown.png",
       tagline: "30φ設定判別＆小役カウンター",
       price: "本体980円 買い切り ／ 広告非表示 480円",
       url: "https://apps.apple.com/jp/search?term=CROWN%20COUNTER",
+      trial: "hanahana", anchor: "crown-counter",
       support: "https://mopfyui99201-ui.github.io/hibiscus-analyzer-legal/support.html" },
-    { id: "comedian", name: "舞台裏のフルレバ芸人", icon: "comedian-icon.png",
-      tagline: "お笑い成長＆期待値シミュレーション（無料）",
-      price: "無料プレイ ／ 全11話",
-      url: "https://apps.apple.com/jp/search?term=%E8%88%9E%E5%8F%B0%E8%A3%8F%E3%81%AE%E3%83%95%E3%83%AB%E3%83%AC%E3%83%90%E8%8A%B8%E4%BA%BA",
-      support: "" },
-    { id: "luxe", name: "LUXE AVENUE - Tokyo", icon: "luxe-avenue.png",
-      tagline: "超高級セレブ街ドット絵ライフ・シミュレーション",
-      price: "基本プレイ無料（Web版 永久稼働 / macOS審査中）",
-      url: "https://luxe-avenue-tokyo.netlify.app",
-      ctaLabel: "Web版ですぐ遊ぶ（無料）",
-      support: "https://luxe-avenue-tokyo.netlify.app/support.html" }
+    { id: "slit", name: "水上のSLIT〜賞金王への航跡〜", icon: "suijo-no-slit.png",
+      tagline: "コンマ01秒のスリットに人生を賭ける、超本格ボートレース育成RPG",
+      price: "基本プレイ無料（予定）／ App Store 近日公開",
+      url: "https://mopfyui99201-ui.github.io/saishin-info-portal/#suijo-no-slit",
+      ctaLabel: "公式ポータルで詳細を見る",
+      status: "soon", anchor: "suijo-no-slit", support: "" }
   ];
 
   var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed",
       SS_AUTH = "kt_admin_auth", SS_FINALE = "kt_finale_played";
   var isAdmin = (new URLSearchParams(location.search).get("admin") === "close");
+  var previewClosed = (new URLSearchParams(location.search).get("kt_preview") === "closed");
   var root, bar, promo, modal, landing, admin, finale;
   var finaleActive = false, finaleTimer = null, finaleRemain = 0, forcedClosed = false;
 
@@ -70,7 +83,10 @@
     "#kt-mig-bar{position:relative;z-index:2147483000;background:linear-gradient(90deg,#05070B,#12100a 50%,#05070B);border-bottom:1px solid rgba(212,175,55,.45);color:#F2E7C8;font:600 13px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 44px 9px 14px;text-align:center;letter-spacing:.02em}#kt-mig-bar b{color:#D4AF37;font-variant-numeric:tabular-nums}#kt-mig-bar .x{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#8a93a3;font-size:15px;border:0;background:none}",
     "#kt-mig-promo{position:fixed;right:14px;bottom:14px;z-index:2147482000;background:linear-gradient(160deg,#0b0e14,#05070B);border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6);max-width:min(390px,94vw)}#kt-mig-promo .ttl{color:#D4AF37;font:600 11px/1.4 Georgia,serif;letter-spacing:.12em;margin:0 0 8px}#kt-mig-promo .row{display:flex;gap:6px;align-items:center}#kt-mig-promo .ic{width:34px;height:34px;flex:0 0 auto;border-radius:9px;border:1px solid rgba(212,175,55,.45);cursor:pointer}#kt-mig-promo .go{margin-left:auto;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;border:0;border-radius:8px;font:700 11px/1 -apple-system,sans-serif;padding:8px 10px;cursor:pointer;white-space:nowrap}#kt-mig-promo .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#8a93a3;cursor:pointer;font-size:13px}",
     "#kt-mig-modal{position:fixed;inset:0;z-index:2147483600;background:rgba(3,4,7,.82);display:none;overflow-y:auto;padding:24px 14px}#kt-mig-modal.on{display:block}#kt-mig-modal .box{max-width:760px;margin:24px auto;background:#05070B;border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:22px}#kt-mig-modal h2{font:600 17px/1.4 Georgia,serif;color:#D4AF37;letter-spacing:.14em;margin:0 0 4px}#kt-mig-modal p.sub{color:#9aa3b2;font:400 12px/1.6 sans-serif;margin:0 0 18px}#kt-mig-modal .grid,#kt-mig-landing .grid,#kt-mig-finale .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}",
-    ".kt-app{background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.22);border-radius:12px;padding:14px}.kt-app img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(212,175,55,.5)}.kt-app h3{font:600 14px/1.4 Georgia,serif;color:#F2E7C8;margin:8px 0 4px}.kt-app .tag{color:#9aa3b2;font-size:11.5px;line-height:1.5;margin:0 0 8px}.kt-app .price{color:#D4AF37;font-size:11px;margin-bottom:10px}.kt-app a.btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;font:700 12px/1 sans-serif;border-radius:8px;padding:9px}.kt-app a.sup{display:block;text-align:center;margin-top:7px;color:#8a93a3;font-size:11px;text-decoration:none}",
+    ".kt-app{background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.22);border-radius:12px;padding:14px;display:flex;flex-direction:column}.kt-app img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(212,175,55,.5);object-fit:cover}.kt-badge{display:inline-block;align-self:flex-start;font:700 10.5px/1.2 -apple-system,'Hiragino Sans',sans-serif;padding:3px 8px;border-radius:999px;margin:6px 0 2px;letter-spacing:.03em}.kt-b-live{color:#34d399;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45)}.kt-b-web{color:#38bdf8;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.45)}.kt-b-soon{color:#E7CD82;background:rgba(231,205,130,.14);border:1px solid rgba(231,205,130,.45)}.kt-app h3{font:600 14px/1.4 Georgia,serif;color:#F2E7C8;margin:6px 0 4px}.kt-app .tag{color:#9aa3b2;font-size:11.5px;line-height:1.5;margin:0 0 8px}.kt-app .price{color:#D4AF37;font-size:11px;margin:auto 0 10px}.kt-app a.btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;font:700 12px/1.2 sans-serif;border-radius:8px;padding:9px}.kt-app a.sup{display:block;text-align:center;margin-top:7px;color:#8a93a3;font-size:11px;text-decoration:none}",
+    "#kt-mig-landing .kt-hero-cta{display:inline-flex;flex-direction:column;align-items:center;gap:4px;width:min(560px,92vw);margin:6px auto 26px;padding:18px 24px;border-radius:16px;text-decoration:none;background:linear-gradient(180deg,#F6E3A1,#D4AF37 55%,#A8811B);color:#1a1607;box-shadow:0 0 0 1px rgba(255,236,170,.7),0 14px 44px rgba(212,175,55,.45);animation:ktGlow 2.6s ease-in-out infinite;transition:transform .2s}.kt-hero-cta:hover{transform:translateY(-2px)}.kt-hero-cta .ht{font:700 17px/1.35 Georgia,'Hiragino Mincho ProN',serif;letter-spacing:.04em}.kt-hero-cta .hs{font:600 11.5px/1.4 -apple-system,'Hiragino Sans',sans-serif;color:rgba(26,22,7,.75)}",
+    "@keyframes ktGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,236,170,.7),0 14px 44px rgba(212,175,55,.42)}50%{box-shadow:0 0 0 1px rgba(255,244,200,.95),0 18px 54px rgba(212,175,55,.68)}}",
+    "#kt-mig-landing .kt-sec{font:600 15px/1.4 Georgia,'Hiragino Mincho ProN',serif;color:#D4AF37;letter-spacing:.12em;margin:4px 0 14px}",
     "#kt-mig-close{position:fixed;top:16px;right:18px;z-index:2147483601;background:none;border:1px solid rgba(212,175,55,.5);color:#D4AF37;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}",
     "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}",
     "#kt-mig-landing .kt-portal{display:flex;align-items:center;gap:12px;max-width:860px;margin:22px auto 0;padding:16px 18px;border-radius:14px;text-decoration:none;color:#F2E7C8;text-align:left;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.55);box-shadow:0 0 24px rgba(212,175,55,.15);transition:transform .2s,border-color .2s}#kt-mig-landing .kt-portal:hover{transform:translateY(-2px);border-color:#D4AF37}#kt-mig-landing .kt-portal .pi{font-size:26px;line-height:1}#kt-mig-landing .kt-portal .pt{display:block;font:600 14px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.05em}#kt-mig-landing .kt-portal .ps{display:block;font-size:11.5px;color:#9aa3b2;margin-top:3px}",
@@ -112,21 +128,63 @@
   function target() { return ls(LS_TARGET) || CONFIG.CLOSE_TARGET_DATE; }
   function targetMs() { var t = Date.parse(target()); return isNaN(t) ? Infinity : t; }
   function promoDone() { return ss(SS_FINALE) === "1"; }
-  function isClosed() { return forcedClosed || mode() === "closed" || Date.now() >= targetMs(); }
+  function isClosed() { return previewClosed || forcedClosed || mode() === "closed" || Date.now() >= targetMs(); }
   function isPromo() { return mode() === "promo"; }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function appStatus(a) {
+    if (/^https:\/\/apps\.apple\.com\/.*\/id\d{6,}/i.test(String(a.url || "")) || a.status === "live") {
+      return { cls: "live", label: "App Store 配信中" };
+    }
+    var wt = window.KAIRI_WEB_TRIAL;
+    var s = wt && wt.series && wt.series[a.id];
+    if (s && s.label) {
+      return { cls: s.status || "soon", label: s.label };
+    }
+    if (a.trial) {
+      var appWt = wt && wt.apps && wt.apps[a.trial];
+      var m = (appWt && appWt.mode) || (wt && wt.mode) || "countdown";
+      var dtStr = (appWt && appWt.closeTargetDate) || (wt && wt.closeTargetDate) || "";
+      var dtMs = dtStr ? Date.parse(dtStr) : NaN;
+      var notExpired = isNaN(dtMs) || dtMs > Date.now();
+      if (m === "countdown" && notExpired) return { cls: "web", label: "Web版公開中" };
+      return { cls: "soon", label: "App Store 近日公開" };
+    }
+    if (a.status === "web") return { cls: "web", label: "Web版公開中（iPhone対応）" };
+    return { cls: "soon", label: "近日公開" };
+  }
+  function appLink(a, st) {
+    if (st.cls === "live") return { href: a.url, label: "App Store でダウンロード" };
+    if (st.cls === "web" && a.trial) {
+      var wt = window.KAIRI_WEB_TRIAL;
+      var appWt = wt && wt.apps && wt.apps[a.trial];
+      if (appWt && appWt.url) return { href: appWt.url, label: "Web版を今すぐ体験 ↗" };
+    }
+    if (st.cls === "web" && a.id === "luxe") {
+      return { href: a.url, label: a.ctaLabel || "Web版ですぐ遊ぶ（iPhone・スマホ対応）" };
+    }
+    return { href: CONFIG.PORTAL_URL + "#" + (a.anchor || ""), label: "公式ポータルで詳細を見る" };
+  }
   function appCard(a) {
+    var st = appStatus(a);
+    var lk = appLink(a, st);
     var sup = a.support
       ? '<a class="sup" href="' + esc(a.support) + '" target="_blank" rel="noopener">サポートページ</a>' : "";
-    var isStore = /^https:\/\/apps\.apple\.com\//i.test(String(a.url || ""));
-    var btnLabel = isStore ? "App Store でダウンロード" : (a.ctaLabel || "Web版ですぐ遊ぶ（無料）");
     return '<div class="kt-app">' +
       '<img src="' + esc(CONFIG.ICON_BASE + a.icon) + '" alt="' + esc(a.name) + '" loading="lazy">' +
+      '<span class="kt-badge kt-b-' + esc(st.cls) + '">' + esc(st.label) + '</span>' +
       '<h3>' + esc(a.name) + '</h3>' +
       '<p class="tag">' + esc(a.tagline) + '</p>' +
       '<div class="price">' + esc(a.price) + '</div>' +
-      '<a class="btn" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(btnLabel) + '</a>' +
+      '<a class="btn" href="' + esc(lk.href) + '" target="_blank" rel="noopener">' + esc(lk.label) + '</a>' +
       sup + '</div>';
+  }
+  function renderGrids() {
+    var html = APPS.map(appCard).join("");
+    [modal, landing, finale].forEach(function (el) {
+      if (!el) return;
+      var g = el.querySelector(".grid");
+      if (g) g.innerHTML = html;
+    });
   }
 
   function openModal() { modal.classList.add("on"); }
@@ -288,7 +346,7 @@
       APPS.map(function (a) {
         return '<img class="ic" src="' + esc(CONFIG.ICON_BASE + a.icon) +
           '" alt="' + esc(a.name) + '" title="' + esc(a.name) + '">';
-      }).join("") + '<button class="go">6アプリを見る</button></div>';
+      }).join("") + '<button class="go">' + APPS.length + 'アプリを見る</button></div>';
     promo.querySelector(".x").addEventListener("click", function () {
       promo.style.display = "none"; ssSet(SS_PROMO, "1");
     });
@@ -299,7 +357,7 @@
     modal.id = "kt-mig-modal";
     modal.innerHTML = '<button id="kt-mig-close" title="閉じる">&times;</button><div class="box">' +
       '<h2>KAIRI TERMINAL SERIES</h2>' +
-      '<p class="sub">公式iOS / macOS / Webアプリ — 6アプリ ラインナップ</p>' +
+      '<p class="sub">公式iOS / macOS / Webアプリ — ' + APPS.length + 'アプリ ラインナップ</p>' +
       '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
       '<a class="kt-portal" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;margin-top:16px;padding:13px 16px;border-radius:12px;text-decoration:none;color:#F2E7C8;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.55)">' +
         '<span style="font-size:13px;font-weight:700;color:#D4AF37;font-family:Georgia,serif">APEX INSIGHT（総合情報ポータル）を見る ↗</span></a></div>';
@@ -310,9 +368,13 @@
     landing.id = "kt-mig-landing";
     landing.innerHTML =
       '<img class="logo" src="' + esc(CONFIG.ICON_BASE + "hg-kairi-logo.jpg") + '" alt="Hg kairi">' +
-      '<h1>KAIRI TERMINAL SERIES — iOSアプリ版 近日公開</h1>' +
-      '<p class="lead">Web版から進化した公式 iOS アプリ（現在 App Store 審査中）のラインナップです。' +
-      'リリース後は App Store 公式ページからすぐにダウンロードいただけます。</p>' +
+      '<h1>KAIRI TERMINAL SERIES — Web版の提供を終了しました</h1>' +
+      '<p class="lead">ご利用ありがとうございました。公式アプリの最新情報・配信状況・お得な情報は、総合広告塔サイト『APEX INSIGHT』でまとめてご覧いただけます。</p>' +
+      '<a class="kt-hero-cta" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener">' +
+        '<span class="ht">APEX INSIGHT（公式ポータル）へ進む ↗</span>' +
+        '<span class="hs">全' + APPS.length + 'アプリの最新情報・App Store配信状況をまとめてチェック</span>' +
+      '</a>' +
+      '<h2 class="kt-sec">KAIRI TERMINAL SERIES 全' + APPS.length + 'アプリ</h2>' +
       '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
       '<a class="kt-portal" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener">' +
         '<span class="pi">APEX</span><span><span class="pt">APEX INSIGHT（全ジャンル総合情報ポータル）はこちら</span>' +
@@ -343,8 +405,8 @@
   }
 
   function apply() {
-    // 'off' = 永久稼働モード：カウントダウン・プロモ・閉鎖UIを一切表示しない（管理者のみ操作可）
-    if (mode() === "off") {
+    // 'off' = 永久稼働モード：カウントダウン・プロモ・閉鎖UIを一切表示しない（管理者またはプレビュー時のみ表示）
+    if (mode() === "off" && !previewClosed) {
       root.style.display = isAdmin ? "" : "none";
       if (!isAdmin) return;
       document.body.classList.remove("kt-mig-closed", "kt-mig-finale-on");
@@ -372,6 +434,13 @@
   function start() {
     build();
     apply();
+    if (!window.KAIRI_WEB_TRIAL && CONFIG.WEB_STATE_URL) {
+      var ws = document.createElement("script");
+      ws.src = CONFIG.WEB_STATE_URL + "?v=" + Date.now();
+      ws.onload = function () { renderGrids(); };
+      ws.onerror = function () {};
+      (document.head || document.documentElement).appendChild(ws);
+    }
     setInterval(function () { if (!finaleActive && !isClosed() && mode() !== "off") tick(); }, 1000);
   }
 
