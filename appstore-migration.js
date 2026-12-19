@@ -35,9 +35,9 @@
       status: "live", anchor: "comedian-promo", support: "" },
     { id: "luxe", name: "LUXE AVENUE - Tokyo", icon: "luxe-avenue.png",
       tagline: "超高級セレブ街ドット絵ライフ・シミュレーション",
-      price: "基本プレイ無料（iPhone Web版対応 / App Store近日公開）",
+      price: "基本プレイ無料（Web版 PC・スマホ対応 / PCアプリ版 近日公開）",
       url: "https://luxe-avenue-tokyo.vercel.app/",
-      ctaLabel: "Web版ですぐ遊ぶ（iPhone・スマホ対応）",
+      ctaLabel: "今すぐブラウザでプレイ（PC・スマホ対応） ↗",
       status: "web", anchor: "luxe-avenue",
       support: "https://luxe-avenue-tokyo.vercel.app/support.html" },
     { id: "kairos", name: "KAIROS FX", icon: "kairos.png",
@@ -155,7 +155,7 @@
       if (m === "countdown" && notExpired) return { cls: "web", label: "Web版公開中" };
       return { cls: "soon", label: "App Store 近日公開" };
     }
-    if (a.status === "web") return { cls: "web", label: "Web版公開中（iPhone対応）" };
+    if (a.status === "web") return { cls: "web", label: "Web版公開中（PC・スマホ対応）" };
     return { cls: "soon", label: "近日公開" };
   }
   function appLink(a, st) {
@@ -166,7 +166,7 @@
       if (appWt && appWt.url) return { href: appWt.url, label: "Web版を今すぐ体験 ↗" };
     }
     if (st.cls === "web" && a.id === "luxe") {
-      return { href: a.url, label: a.ctaLabel || "Web版ですぐ遊ぶ（iPhone・スマホ対応）" };
+      return { href: a.url, label: a.ctaLabel || "今すぐブラウザでプレイ（PC・スマホ対応） ↗" };
     }
     return { href: CONFIG.PORTAL_URL + "#" + (a.anchor || ""), label: "公式ポータルで詳細を見る" };
   }
