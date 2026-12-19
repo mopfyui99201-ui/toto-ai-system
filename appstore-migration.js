@@ -3,7 +3,7 @@
  * -------------------------------------------------------------------------
  * このファイル1つを各Web版（index.html の </body> 直前）に読み込むだけで：
  *   1. 画面上部にカウントダウン通知バー（ダーク×ゴールド）を表示
- *   2. 全7アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Store/ポータルリンク）
+ *   2. 全8アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Store/ポータルリンク）
  *   3. ワンボタンでWeb版の無料ツールを完全ロックし、App Store専用案内画面へ切替
  *   4.  18秒フィナーレ演出つきの「プロモーション閉鎖」／「即時一発閉鎖」の2モード
  *
@@ -68,7 +68,13 @@
       price: "基本プレイ無料（予定）／ App Store 近日公開",
       url: "https://mopfyui99201-ui.github.io/saishin-info-portal/#suijo-no-slit",
       ctaLabel: "公式ポータルで詳細を見る",
-      status: "soon", anchor: "suijo-no-slit", support: "" }
+      status: "soon", anchor: "suijo-no-slit", support: "" },
+    { id: "ginrin", name: "銀輪のSPRINT〜KEIRINグランプリへの軌跡〜", icon: "ginrin-sprint.png",
+      tagline: "NJS整備・9車立てライン戦術・全国43競輪場AI予想搭載の超本格競輪育成RPG",
+      price: "基本プレイ無料（予定）／ App Store 近日公開",
+      url: "https://mopfyui99201-ui.github.io/saishin-info-portal/#ginrin-sprint",
+      ctaLabel: "公式ポータルで詳細を見る",
+      status: "soon", anchor: "ginrin-sprint", support: "" }
   ];
 
   var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed",
@@ -81,7 +87,7 @@
   var CSS = [
     "#kt-mig-root,#kt-mig-root *{box-sizing:border-box}",
     "#kt-mig-bar{position:relative;z-index:2147483000;background:linear-gradient(90deg,#05070B,#12100a 50%,#05070B);border-bottom:1px solid rgba(212,175,55,.45);color:#F2E7C8;font:600 13px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 44px 9px 14px;text-align:center;letter-spacing:.02em}#kt-mig-bar b{color:#D4AF37;font-variant-numeric:tabular-nums}#kt-mig-bar .x{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#8a93a3;font-size:15px;border:0;background:none}",
-    "#kt-mig-promo{position:fixed;right:14px;bottom:14px;z-index:2147482000;background:linear-gradient(160deg,#0b0e14,#05070B);border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6);max-width:min(390px,94vw)}#kt-mig-promo .ttl{color:#D4AF37;font:600 11px/1.4 Georgia,serif;letter-spacing:.12em;margin:0 0 8px}#kt-mig-promo .row{display:flex;gap:6px;align-items:center}#kt-mig-promo .ic{width:34px;height:34px;flex:0 0 auto;border-radius:9px;border:1px solid rgba(212,175,55,.45);cursor:pointer}#kt-mig-promo .go{margin-left:auto;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;border:0;border-radius:8px;font:700 11px/1 -apple-system,sans-serif;padding:8px 10px;cursor:pointer;white-space:nowrap}#kt-mig-promo .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#8a93a3;cursor:pointer;font-size:13px}",
+    "#kt-mig-promo{position:fixed;right:14px;bottom:14px;z-index:2147482000;background:linear-gradient(160deg,#0b0e14,#05070B);border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6);max-width:min(470px,95vw)}#kt-mig-promo .ttl{color:#D4AF37;font:600 11px/1.4 Georgia,serif;letter-spacing:.12em;margin:0 0 8px}#kt-mig-promo .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#kt-mig-promo .ic{width:34px;height:34px;flex:0 0 auto;border-radius:9px;border:1px solid rgba(212,175,55,.45);cursor:pointer;object-fit:cover}#kt-mig-promo .go{margin-left:auto;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;border:0;border-radius:8px;font:700 11px/1 -apple-system,sans-serif;padding:8px 10px;cursor:pointer;white-space:nowrap}#kt-mig-promo .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#8a93a3;cursor:pointer;font-size:13px}@media (max-width:480px){#kt-mig-promo .ic{width:28px;height:28px;border-radius:7px}#kt-mig-promo .row{gap:4px}}",
     "#kt-mig-modal{position:fixed;inset:0;z-index:2147483600;background:rgba(3,4,7,.82);display:none;overflow-y:auto;padding:24px 14px}#kt-mig-modal.on{display:block}#kt-mig-modal .box{max-width:760px;margin:24px auto;background:#05070B;border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:22px}#kt-mig-modal h2{font:600 17px/1.4 Georgia,serif;color:#D4AF37;letter-spacing:.14em;margin:0 0 4px}#kt-mig-modal p.sub{color:#9aa3b2;font:400 12px/1.6 sans-serif;margin:0 0 18px}#kt-mig-modal .grid,#kt-mig-landing .grid,#kt-mig-finale .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}",
     ".kt-app{background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.22);border-radius:12px;padding:14px;display:flex;flex-direction:column}.kt-app img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(212,175,55,.5);object-fit:cover}.kt-badge{display:inline-block;align-self:flex-start;font:700 10.5px/1.2 -apple-system,'Hiragino Sans',sans-serif;padding:3px 8px;border-radius:999px;margin:6px 0 2px;letter-spacing:.03em}.kt-b-live{color:#34d399;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45)}.kt-b-web{color:#38bdf8;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.45)}.kt-b-soon{color:#E7CD82;background:rgba(231,205,130,.14);border:1px solid rgba(231,205,130,.45)}.kt-app h3{font:600 14px/1.4 Georgia,serif;color:#F2E7C8;margin:6px 0 4px}.kt-app .tag{color:#9aa3b2;font-size:11.5px;line-height:1.5;margin:0 0 8px}.kt-app .price{color:#D4AF37;font-size:11px;margin:auto 0 10px}.kt-app a.btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;font:700 12px/1.2 sans-serif;border-radius:8px;padding:9px}.kt-app a.sup{display:block;text-align:center;margin-top:7px;color:#8a93a3;font-size:11px;text-decoration:none}",
     "#kt-mig-landing .kt-hero-cta{display:inline-flex;flex-direction:column;align-items:center;gap:4px;width:min(560px,92vw);margin:6px auto 26px;padding:18px 24px;border-radius:16px;text-decoration:none;background:linear-gradient(180deg,#F6E3A1,#D4AF37 55%,#A8811B);color:#1a1607;box-shadow:0 0 0 1px rgba(255,236,170,.7),0 14px 44px rgba(212,175,55,.45);animation:ktGlow 2.6s ease-in-out infinite;transition:transform .2s}.kt-hero-cta:hover{transform:translateY(-2px)}.kt-hero-cta .ht{font:700 17px/1.35 Georgia,'Hiragino Mincho ProN',serif;letter-spacing:.04em}.kt-hero-cta .hs{font:600 11.5px/1.4 -apple-system,'Hiragino Sans',sans-serif;color:rgba(26,22,7,.75)}",
