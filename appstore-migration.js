@@ -339,7 +339,8 @@
 
     bar = document.createElement("div");
     bar.id = "kt-mig-bar";
-    bar.innerHTML = '<span id="kt-mig-count"></span>' +
+    bar.innerHTML = '<span id="kt-mig-count"></span> ' +
+      '<a href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener" style="display:inline-block;margin-left:10px;padding:2px 9px;border-radius:999px;background:rgba(212,175,55,.18);border:1px solid rgba(212,175,55,.65);color:#F6E3A1;font-size:11px;text-decoration:none;white-space:nowrap">APEX INSIGHT 総合ポータル ↗</a>' +
       '<button class="x" title="閉じる" aria-label="閉じる">&times;</button>';
     bar.querySelector(".x").addEventListener("click", function () {
       bar.dataset.off = "1"; bar.style.display = "none";
@@ -366,7 +367,13 @@
       '<p class="sub">公式iOS / macOS / Webアプリ — ' + APPS.length + 'アプリ ラインナップ</p>' +
       '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
       '<a class="kt-portal" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;margin-top:16px;padding:13px 16px;border-radius:12px;text-decoration:none;color:#F2E7C8;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.55)">' +
-        '<span style="font-size:13px;font-weight:700;color:#D4AF37;font-family:Georgia,serif">APEX INSIGHT（総合情報ポータル）を見る ↗</span></a></div>';
+        '<span style="font-size:13px;font-weight:700;color:#D4AF37;font-family:Georgia,serif">総合ツール＆情報ポータル APEX INSIGHT を見る ↗</span></a>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "fx-tools.html") + '" target="_blank" rel="noopener" style="font-size:11px;color:#F2E7C8;border:1px solid rgba(212,175,55,.35);border-radius:999px;padding:5px 10px;text-decoration:none">FX計算ツール・口座比較</a>' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "keiba-keirin.html") + '" target="_blank" rel="noopener" style="font-size:11px;color:#F2E7C8;border:1px solid rgba(212,175,55,.35);border-radius:999px;padding:5px 10px;text-decoration:none">競馬・競輪AI予想</a>' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "toto-multi.html") + '" target="_blank" rel="noopener" style="font-size:11px;color:#F2E7C8;border:1px solid rgba(212,175,55,.35);border-radius:999px;padding:5px 10px;text-decoration:none">totoマルチ計算</a>' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "slot-setup.html") + '" target="_blank" rel="noopener" style="font-size:11px;color:#F2E7C8;border:1px solid rgba(212,175,55,.35);border-radius:999px;padding:5px 10px;text-decoration:none">パチスロ・PC環境</a>' +
+      '</div></div>';
     modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
     modal.querySelector("#kt-mig-close").addEventListener("click", closeModal);
 
@@ -383,8 +390,14 @@
       '<h2 class="kt-sec">KAIRI TERMINAL SERIES 全' + APPS.length + 'アプリ</h2>' +
       '<div class="grid">' + APPS.map(appCard).join("") + '</div>' +
       '<a class="kt-portal" href="' + esc(CONFIG.PORTAL_URL) + '" target="_blank" rel="noopener">' +
-        '<span class="pi">APEX</span><span><span class="pt">APEX INSIGHT（全ジャンル総合情報ポータル）はこちら</span>' +
-        '<span class="ps">AIデータ分析ツール・お得情報・人気サービスを一元集約</span></span></a>' +
+        '<span class="pi">APEX</span><span><span class="pt">総合ツール＆情報ポータル APEX INSIGHT（各専門計算ツール一覧はこちら）</span>' +
+        '<span class="ps">FX計算・競馬/競輪AI・totoマルチ・スロット判別・厳選比較を一元集約</span></span></a>' +
+      '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:860px;margin:14px auto 0">' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "fx-tools.html") + '" target="_blank" rel="noopener" style="font-size:11.5px;color:#F2E7C8;border:1px solid rgba(212,175,55,.4);border-radius:999px;padding:6px 12px;text-decoration:none">FXリスクリワード計算 ↗</a>' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "keiba-keirin.html") + '" target="_blank" rel="noopener" style="font-size:11.5px;color:#F2E7C8;border:1px solid rgba(212,175,55,.4);border-radius:999px;padding:6px 12px;text-decoration:none">競馬・競輪 ケリー基準 ↗</a>' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "toto-multi.html") + '" target="_blank" rel="noopener" style="font-size:11.5px;color:#F2E7C8;border:1px solid rgba(212,175,55,.4);border-radius:999px;padding:6px 12px;text-decoration:none">totoマルチ計算 ↗</a>' +
+        '<a href="' + esc(CONFIG.PORTAL_URL + "slot-setup.html") + '" target="_blank" rel="noopener" style="font-size:11.5px;color:#F2E7C8;border:1px solid rgba(212,175,55,.4);border-radius:999px;padding:6px 12px;text-decoration:none">パチスロ・PC環境 ↗</a>' +
+      '</div>' +
       '<div class="foot">KAIRI TERMINAL SERIES — サポートは各アプリのサポートページより承ります。</div>';
 
     buildFinale();
