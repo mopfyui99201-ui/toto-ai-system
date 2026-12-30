@@ -3,7 +3,7 @@
  * -------------------------------------------------------------------------
  * このファイル1つを各Web版（index.html の </body> 直前）に読み込むだけで：
  *   1. 画面上部にカウントダウン通知バー（ダーク×ゴールド）を表示
- *   2. 全8アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Store/ポータルリンク）
+ *   2. 全9アプリのクロスプロモ広告バナー（クリックで詳細モーダル＋App Store/ポータルリンク）
  *   3. ワンボタンでWeb版の無料ツールを完全ロックし、App Store専用案内画面へ切替
  *   4.  18秒フィナーレ演出つきの「プロモーション閉鎖」／「即時一発閉鎖」の2モード
  *
@@ -24,14 +24,17 @@
     PORTAL_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/",
     ICON_BASE: "https://mopfyui99201-ui.github.io/saishin-info-portal/assets/series/",
     WEB_STATE_URL: "https://mopfyui99201-ui.github.io/saishin-info-portal/web-apps-state.js",
+    SITE_KEY: "",                                          // 未指定時はURL/ホストから自動判定（portal | fx | keiba | toto | hanahana）
     ADMIN_PASSWORD: "kairi-admin-2026"                      // ?admin=close の管理操作に必須（一般閲覧者は操作不可）
   };
 
   var APPS = [
     { id: "comedian", name: "舞台裏のフルレバ芸人", icon: "comedian-icon.png",
-      tagline: "お笑い成長＆期待値シミュレーション（無料）",
-      price: "無料プレイ ／ 全11話",
+      tagline: "お笑い成長＆期待値シミュレーション（iOS / macOS 両対応・無料）",
+      price: "無料プレイ ／ 全11話（App Store / Mac App Store 配信中）",
       url: "https://apps.apple.com/jp/app/id6846773171",
+      liveLabel: "iOS / macOS 両対応（App Store 配信中）",
+      ctaLabel: "App Store / Mac App Store で入手",
       status: "live", anchor: "comedian-promo", support: "" },
     { id: "luxe", name: "LUXE AVENUE - Tokyo", icon: "luxe-avenue.png",
       tagline: "超高級セレブ街ドット絵ライフ・シミュレーション",
@@ -43,7 +46,7 @@
     { id: "kairos", name: "KAIROS FX", icon: "kairos.png",
       tagline: "FX市場分析・マルチ通貨・損益シミュレーター",
       price: "基本無料 ／ VIP 月額480円・年額3,980円",
-      url: "https://apps.apple.com/jp/search?term=KAIROS%20FX",
+      url: "https://apps.apple.com/jp/app/id6846342943",
       trial: "fx", anchor: "kairos-fx", support: "" },
     { id: "equus", name: "EQUUS AI", icon: "equus.png",
       tagline: "競馬5大ファクター分析・資金配分シミュレーション",
@@ -74,20 +77,48 @@
       price: "基本プレイ無料（予定）／ App Store 近日公開",
       url: "https://mopfyui99201-ui.github.io/saishin-info-portal/#ginrin-sprint",
       ctaLabel: "公式ポータルで詳細を見る",
-      status: "soon", anchor: "ginrin-sprint", support: "" }
+      status: "soon", anchor: "ginrin-sprint", support: "" },
+    { id: "comedianVegas", name: "舞台裏のフルレバ芸人 〜ラスベガス編〜", icon: "comedian-vegas.png",
+      tagline: "一文無しから海外オーディション頂点を目指すコメディ×サバイバル×本場カジノ＆海外ハイレバFX（全10種以上のマルチエンディング）",
+      price: "iOS / macOS 近日公開・審査中（iOS 1.0 審査待ち / macOS 提出準備中）",
+      url: "https://mopfyui99201-ui.github.io/saishin-info-portal/apps/comedian-vegas.html",
+      detailUrl: "https://mopfyui99201-ui.github.io/saishin-info-portal/apps/comedian-vegas.html",
+      ctaLabel: "公式ページ・1分動画を見る",
+      soonLabel: "iOS / macOS 近日公開・審査中",
+      status: "soon", anchor: "comedian-vegas", support: "" }
   ];
 
-  var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", SS_PROMO = "kt_promo_dismissed",
-      SS_AUTH = "kt_admin_auth", SS_FINALE = "kt_finale_played";
-  var isAdmin = (new URLSearchParams(location.search).get("admin") === "close");
-  var previewClosed = (new URLSearchParams(location.search).get("kt_preview") === "closed");
+  var LS_MODE = "kt_migration_mode", LS_TARGET = "kt_close_target", LS_OVERRIDE_AT = "kt_admin_override_at",
+      SS_PROMO = "kt_promo_dismissed", SS_AUTH = "kt_admin_auth", SS_FINALE = "kt_finale_played";
+  var params = new URLSearchParams(location.search);
+  var isAdmin = (params.get("admin") === "close");
+  var previewClosed = (params.get("kt_preview") === "closed");
+  var testExpireParam = params.get("test_expire");
+  var testExpireMs = null;
+  if (testExpireParam !== null && testExpireParam !== "") {
+    if (testExpireParam === "0" || testExpireParam === "past" || testExpireParam === "expired") {
+      testExpireMs = Date.now() - 1000;
+    } else if (testExpireParam === "1" || testExpireParam === "true") {
+      testExpireMs = Date.now() + 3200;
+    } else {
+      var parsedSec = parseInt(testExpireParam, 10);
+      if (!isNaN(parsedSec) && parsedSec >= 2 && parsedSec <= 3600) {
+        testExpireMs = Date.now() + parsedSec * 1000 + 200;
+      } else {
+        testExpireMs = Date.now() + 3200;
+      }
+    }
+  }
+  var isTestExpire = (testExpireMs !== null);
+  var liveMode = null, liveTarget = null, webStateLoaded = false;
   var root, bar, promo, modal, landing, admin, finale;
   var finaleActive = false, finaleTimer = null, finaleRemain = 0, forcedClosed = false;
+  var mediaLocked = false;
 
   var CSS = [
     "#kt-mig-root,#kt-mig-root *{box-sizing:border-box}",
     "#kt-mig-bar{position:relative;z-index:2147483000;background:linear-gradient(90deg,#05070B,#12100a 50%,#05070B);border-bottom:1px solid rgba(212,175,55,.45);color:#F2E7C8;font:600 13px/1.5 -apple-system,'Hiragino Sans',sans-serif;padding:9px 44px 9px 14px;text-align:center;letter-spacing:.02em}#kt-mig-bar b{color:#D4AF37;font-variant-numeric:tabular-nums}#kt-mig-bar .x{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#8a93a3;font-size:15px;border:0;background:none}",
-    "#kt-mig-promo{position:fixed;right:14px;bottom:14px;z-index:2147482000;background:linear-gradient(160deg,#0b0e14,#05070B);border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6);max-width:min(470px,95vw)}#kt-mig-promo .ttl{color:#D4AF37;font:600 11px/1.4 Georgia,serif;letter-spacing:.12em;margin:0 0 8px}#kt-mig-promo .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#kt-mig-promo .ic{width:34px;height:34px;flex:0 0 auto;border-radius:9px;border:1px solid rgba(212,175,55,.45);cursor:pointer;object-fit:cover}#kt-mig-promo .go{margin-left:auto;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;border:0;border-radius:8px;font:700 11px/1 -apple-system,sans-serif;padding:8px 10px;cursor:pointer;white-space:nowrap}#kt-mig-promo .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#8a93a3;cursor:pointer;font-size:13px}@media (max-width:480px){#kt-mig-promo .ic{width:28px;height:28px;border-radius:7px}#kt-mig-promo .row{gap:4px}}",
+    "#kt-mig-promo{position:fixed;right:14px;bottom:14px;z-index:2147482000;background:linear-gradient(160deg,#0b0e14,#05070B);border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6);max-width:min(540px,96vw)}#kt-mig-promo .ttl{color:#D4AF37;font:600 11px/1.4 Georgia,serif;letter-spacing:.12em;margin:0 0 8px}#kt-mig-promo .row{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow-x:auto}#kt-mig-promo .ic{width:34px;height:34px;flex:0 0 auto;border-radius:9px;border:1px solid rgba(212,175,55,.45);cursor:pointer;object-fit:cover}#kt-mig-promo .go{margin-left:auto;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;border:0;border-radius:8px;font:700 11px/1 -apple-system,sans-serif;padding:8px 10px;cursor:pointer;white-space:nowrap;flex:0 0 auto}#kt-mig-promo .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#8a93a3;cursor:pointer;font-size:13px}@media (max-width:520px){#kt-mig-promo .row{flex-wrap:wrap;gap:4px}#kt-mig-promo .ic{width:28px;height:28px;border-radius:7px}}",
     "#kt-mig-modal{position:fixed;inset:0;z-index:2147483600;background:rgba(3,4,7,.82);display:none;overflow-y:auto;padding:24px 14px}#kt-mig-modal.on{display:block}#kt-mig-modal .box{max-width:760px;margin:24px auto;background:#05070B;border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:22px}#kt-mig-modal h2{font:600 17px/1.4 Georgia,serif;color:#D4AF37;letter-spacing:.14em;margin:0 0 4px}#kt-mig-modal p.sub{color:#9aa3b2;font:400 12px/1.6 sans-serif;margin:0 0 18px}#kt-mig-modal .grid,#kt-mig-landing .grid,#kt-mig-finale .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}",
     ".kt-app{background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.22);border-radius:12px;padding:14px;display:flex;flex-direction:column}.kt-app img{width:56px;height:56px;border-radius:13px;border:1px solid rgba(212,175,55,.5);object-fit:cover}.kt-badge{display:inline-block;align-self:flex-start;font:700 10.5px/1.2 -apple-system,'Hiragino Sans',sans-serif;padding:3px 8px;border-radius:999px;margin:6px 0 2px;letter-spacing:.03em}.kt-b-live{color:#34d399;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45)}.kt-b-web{color:#38bdf8;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.45)}.kt-b-soon{color:#E7CD82;background:rgba(231,205,130,.14);border:1px solid rgba(231,205,130,.45)}.kt-app h3{font:600 14px/1.4 Georgia,serif;color:#F2E7C8;margin:6px 0 4px}.kt-app .tag{color:#9aa3b2;font-size:11.5px;line-height:1.5;margin:0 0 8px}.kt-app .price{color:#D4AF37;font-size:11px;margin:auto 0 10px}.kt-app a.btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(180deg,#E7CD82,#C9A233);color:#1a1607;font:700 12px/1.2 sans-serif;border-radius:8px;padding:9px}.kt-app a.sup{display:block;text-align:center;margin-top:7px;color:#8a93a3;font-size:11px;text-decoration:none}",
     "#kt-mig-landing .kt-hero-cta{display:inline-flex;flex-direction:column;align-items:center;gap:4px;width:min(560px,92vw);margin:6px auto 26px;padding:18px 24px;border-radius:16px;text-decoration:none;background:linear-gradient(180deg,#F6E3A1,#D4AF37 55%,#A8811B);color:#1a1607;box-shadow:0 0 0 1px rgba(255,236,170,.7),0 14px 44px rgba(212,175,55,.45);animation:ktGlow 2.6s ease-in-out infinite;transition:transform .2s}.kt-hero-cta:hover{transform:translateY(-2px)}.kt-hero-cta .ht{font:700 17px/1.35 Georgia,'Hiragino Mincho ProN',serif;letter-spacing:.04em}.kt-hero-cta .hs{font:600 11.5px/1.4 -apple-system,'Hiragino Sans',sans-serif;color:rgba(26,22,7,.75)}",
@@ -97,7 +128,7 @@
     "#kt-mig-landing{position:fixed;inset:0;z-index:2147483500;background:radial-gradient(circle at 50% 0%,#12100a,#05070B 60%);overflow-y:auto;display:none;padding:40px 16px 56px;text-align:center}#kt-mig-landing.on{display:block}#kt-mig-landing .logo{width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.6);box-shadow:0 0 26px rgba(212,175,55,.3)}#kt-mig-landing h1{font:600 20px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.1em;margin:16px 0 6px}#kt-mig-landing p.lead{color:#9aa3b2;font-size:13px;line-height:1.8;margin:0 auto 26px;max-width:560px}#kt-mig-landing .grid{max-width:860px;margin:0 auto;text-align:left}",
     "#kt-mig-landing .kt-portal{display:flex;align-items:center;gap:12px;max-width:860px;margin:22px auto 0;padding:16px 18px;border-radius:14px;text-decoration:none;color:#F2E7C8;text-align:left;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.55);box-shadow:0 0 24px rgba(212,175,55,.15);transition:transform .2s,border-color .2s}#kt-mig-landing .kt-portal:hover{transform:translateY(-2px);border-color:#D4AF37}#kt-mig-landing .kt-portal .pi{font-size:26px;line-height:1}#kt-mig-landing .kt-portal .pt{display:block;font:600 14px/1.5 Georgia,serif;color:#D4AF37;letter-spacing:.05em}#kt-mig-landing .kt-portal .ps{display:block;font-size:11.5px;color:#9aa3b2;margin-top:3px}",
     "#kt-mig-landing .foot{margin-top:28px;color:#6f7887;font-size:11px}",
-    "body.kt-mig-closed > *:not(#kt-mig-root){display:none !important}",
+    "html.kt-prelock body > *:not(#kt-mig-root),html.kt-checking body > *:not(#kt-mig-root),html.kt-mig-closed body > *:not(#kt-mig-root),body.kt-mig-closed > *:not(#kt-mig-root){display:none !important;visibility:hidden !important}",
     "#kt-mig-finale{position:fixed;inset:0;z-index:2147483540;background:radial-gradient(circle at 50% 28%,#14110a,#04060A 66%);display:none;overflow-y:auto;text-align:center;padding:46px 16px 60px}#kt-mig-finale.on{display:block}",
     "body.kt-mig-finale-on > *:not(#kt-mig-root){display:none !important}",
     "#kt-mig-finale .fg-in{max-width:900px;margin:0 auto}",
@@ -130,16 +161,120 @@
   function ss(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
-  function mode() { return ls(LS_MODE) || CONFIG.MIGRATION_MODE; }
-  function target() { return ls(LS_TARGET) || CONFIG.CLOSE_TARGET_DATE; }
-  function targetMs() { var t = Date.parse(target()); return isNaN(t) ? Infinity : t; }
+  function detectSiteKey() {
+    if (CONFIG.SITE_KEY) return CONFIG.SITE_KEY;
+    var host = String(location.hostname || "").toLowerCase();
+    var path = String(location.pathname || "").toLowerCase();
+    var port = String(location.port || "");
+    if (path.indexOf("/saishin-info-portal") === 0 || host.indexOf("portal.kairi-solutions.com") !== -1) return "portal";
+    if (path.indexOf("/keiba-ai-system") === 0) return "keiba";
+    if (path.indexOf("/toto-ai-system") === 0) return "toto";
+    if (path.indexOf("/newking-hanahana-v30") === 0) return "hanahana";
+    if (path.indexOf("/fx-monitor-system") === 0 ||
+        ((host === "127.0.0.1" || host === "localhost") && port === "8741") ||
+        host.indexOf("trycloudflare.com") !== -1) return "fx";
+    return "";
+  }
+  var SITE_KEY = detectSiteKey();
+
+  function validAdminOverride() {
+    var m = ls(LS_MODE), t = ls(LS_TARGET);
+    if (!m && !t) return false;
+    var ovAt = parseInt(ls(LS_OVERRIDE_AT) || "0", 10);
+    if (!ovAt || isNaN(ovAt)) return false;
+    var wt = window.KAIRI_WEB_TRIAL;
+    var wtAt = wt && wt.updatedAt ? Date.parse(wt.updatedAt) : NaN;
+    if (!isNaN(wtAt) && wtAt > ovAt) {
+      lsDel(LS_MODE); lsDel(LS_TARGET); lsDel(LS_OVERRIDE_AT);
+      return false;
+    }
+    return true;
+  }
+
+  function clearStaleOverrideIfNeeded() {
+    var m = ls(LS_MODE), t = ls(LS_TARGET);
+    if (!m && !t) return;
+    var ovAt = parseInt(ls(LS_OVERRIDE_AT) || "0", 10);
+    if (!ovAt || isNaN(ovAt)) {
+      lsDel(LS_MODE); lsDel(LS_TARGET); lsDel(LS_OVERRIDE_AT);
+      return;
+    }
+    var wt = window.KAIRI_WEB_TRIAL;
+    var wtAt = wt && wt.updatedAt ? Date.parse(wt.updatedAt) : NaN;
+    if (!isNaN(wtAt) && wtAt > ovAt) {
+      lsDel(LS_MODE); lsDel(LS_TARGET); lsDel(LS_OVERRIDE_AT);
+    }
+  }
+
+  function syncFromWebTrial(wt) {
+    if (!wt || typeof wt !== "object") return false;
+    clearStaleOverrideIfNeeded();
+    var appWt = (SITE_KEY && wt.apps && wt.apps[SITE_KEY]) ? wt.apps[SITE_KEY] : null;
+    var nextTarget = (appWt && appWt.closeTargetDate) || wt.closeTargetDate || null;
+    var nextMode = (appWt && appWt.mode) || wt.mode || null;
+    var changed = false;
+    if (nextTarget && !isNaN(Date.parse(nextTarget)) && nextTarget !== liveTarget) {
+      liveTarget = nextTarget;
+      changed = true;
+    }
+    if (nextMode && !(SITE_KEY === "portal" && CONFIG.MIGRATION_MODE === "off") && nextMode !== liveMode) {
+      liveMode = nextMode;
+      changed = true;
+    }
+    return changed;
+  }
+
+  function mode() {
+    if (isTestExpire && !(SITE_KEY === "portal" && CONFIG.MIGRATION_MODE === "off")) return "countdown";
+    if (SITE_KEY === "portal" && CONFIG.MIGRATION_MODE === "off") return "off";
+    if (validAdminOverride() && ls(LS_MODE)) return ls(LS_MODE);
+    return liveMode || CONFIG.MIGRATION_MODE;
+  }
+  function target() {
+    if (isTestExpire) return new Date(testExpireMs).toISOString();
+    if (validAdminOverride() && ls(LS_TARGET)) return ls(LS_TARGET);
+    return liveTarget || CONFIG.CLOSE_TARGET_DATE;
+  }
+  function targetMs() {
+    if (isTestExpire) return testExpireMs;
+    var t = Date.parse(target());
+    return isNaN(t) ? Infinity : t;
+  }
   function promoDone() { return ss(SS_FINALE) === "1"; }
-  function isClosed() { return previewClosed || forcedClosed || mode() === "closed" || Date.now() >= targetMs(); }
+  function isClosed() {
+    if (previewClosed || forcedClosed) return true;
+    if (mode() === "off") return false;
+    return mode() === "closed" || Date.now() >= targetMs();
+  }
   function isPromo() { return mode() === "promo"; }
+
+  function releaseAntiFouc(closedNow) {
+    var html = document.documentElement;
+    if (!html) return;
+    html.classList.remove("kt-checking");
+    if (!closedNow) html.classList.remove("kt-prelock");
+  }
+
+  // スクリプト評価直後にすでに閉鎖済みなら即 prelock（1フレームも見せない）
+  if (isClosed() && document.documentElement) {
+    document.documentElement.classList.add("kt-prelock");
+  }
+
+  function lockBackgroundMedia() {
+    if (mediaLocked) return;
+    mediaLocked = true;
+    try {
+      var media = document.querySelectorAll("audio, video");
+      for (var i = 0; i < media.length; i++) {
+        try { media[i].pause(); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function appStatus(a) {
     if (/^https:\/\/apps\.apple\.com\/.*\/id\d{6,}/i.test(String(a.url || "")) || a.status === "live") {
-      return { cls: "live", label: "App Store 配信中" };
+      return { cls: "live", label: a.liveLabel || "App Store 配信中" };
     }
     var wt = window.KAIRI_WEB_TRIAL;
     var s = wt && wt.series && wt.series[a.id];
@@ -156,10 +291,10 @@
       return { cls: "soon", label: "App Store 近日公開" };
     }
     if (a.status === "web") return { cls: "web", label: "Web版公開中（PC・スマホ対応）" };
-    return { cls: "soon", label: "近日公開" };
+    return { cls: "soon", label: a.soonLabel || "近日公開" };
   }
   function appLink(a, st) {
-    if (st.cls === "live") return { href: a.url, label: "App Store でダウンロード" };
+    if (st.cls === "live") return { href: a.url, label: a.ctaLabel || "App Store でダウンロード" };
     if (st.cls === "web" && a.trial) {
       var wt = window.KAIRI_WEB_TRIAL;
       var appWt = wt && wt.apps && wt.apps[a.trial];
@@ -168,7 +303,10 @@
     if (st.cls === "web" && a.id === "luxe") {
       return { href: a.url, label: a.ctaLabel || "今すぐブラウザでプレイ（PC・スマホ対応） ↗" };
     }
-    return { href: CONFIG.PORTAL_URL + "#" + (a.anchor || ""), label: "公式ポータルで詳細を見る" };
+    if (a.detailUrl) {
+      return { href: a.detailUrl, label: a.ctaLabel || "公式ポータルで詳細を見る" };
+    }
+    return { href: CONFIG.PORTAL_URL + "#" + (a.anchor || ""), label: a.ctaLabel || "公式ポータルで詳細を見る" };
   }
   function appCard(a) {
     var st = appStatus(a);
@@ -234,19 +372,19 @@
       '<button id="kt-adm-logout">ログアウト</button>';
     admin.querySelector("#kt-adm-save").addEventListener("click", function () {
       var v = admin.querySelector("#kt-adm-dt").value;
-      if (v) { lsSet(LS_TARGET, new Date(v).toISOString()); apply(); }
+      if (v) { lsSet(LS_TARGET, new Date(v).toISOString()); lsSet(LS_OVERRIDE_AT, String(Date.now())); apply(); }
     });
     admin.querySelector("#kt-adm-promo").addEventListener("click", function () {
-      lsSet(LS_MODE, "promo"); ssDel(SS_FINALE); forcedClosed = false; apply();
+      lsSet(LS_MODE, "promo"); lsSet(LS_OVERRIDE_AT, String(Date.now())); ssDel(SS_FINALE); forcedClosed = false; mediaLocked = false; apply();
     });
     admin.querySelector("#kt-adm-close-now").addEventListener("click", function () {
-      lsSet(LS_MODE, "closed"); apply();
+      lsSet(LS_MODE, "closed"); lsSet(LS_OVERRIDE_AT, String(Date.now())); apply();
     });
     admin.querySelector("#kt-adm-back").addEventListener("click", function () {
-      lsSet(LS_MODE, "countdown"); ssDel(SS_FINALE); forcedClosed = false; apply();
+      lsSet(LS_MODE, "countdown"); lsSet(LS_OVERRIDE_AT, String(Date.now())); ssDel(SS_FINALE); forcedClosed = false; mediaLocked = false; apply();
     });
     admin.querySelector("#kt-adm-reset").addEventListener("click", function () {
-      lsDel(LS_MODE); lsDel(LS_TARGET); ssDel(SS_FINALE); forcedClosed = false; apply();
+      lsDel(LS_MODE); lsDel(LS_TARGET); lsDel(LS_OVERRIDE_AT); ssDel(SS_FINALE); forcedClosed = false; mediaLocked = false; apply();
     });
     admin.querySelector("#kt-adm-logout").addEventListener("click", function () {
       try { sessionStorage.removeItem(SS_AUTH); } catch (e) {}
@@ -415,19 +553,22 @@
   function tick() {
     var diff = targetMs() - Date.now();
     if (diff <= 0) { apply(); return; }
-    var s = Math.floor(diff / 1000);
+    var s = Math.ceil(diff / 1000);
     var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
     var m = Math.floor((s % 3600) / 60), sec = s % 60;
+    var prefix = isTestExpire ? "[TEST] " : "";
     bar.querySelector("#kt-mig-count").innerHTML =
-      "公式iOSアプリ版 近日公開（現在 App Store 審査中）— 公開準備まであと " +
+      prefix + "公式iOSアプリ版 近日公開（現在 App Store 審査中）— 公開準備まであと " +
       "<b>" + d + "</b>日 <b>" + h + "</b>時間 <b>" + m + "</b>分 <b>" + sec + "</b>秒";
   }
 
   function apply() {
     // 'off' = 永久稼働モード：カウントダウン・プロモ・閉鎖UIを一切表示しない（管理者またはプレビュー時のみ表示）
-    if (mode() === "off" && !previewClosed) {
+    if (mode() === "off" && !previewClosed && !isTestExpire) {
+      releaseAntiFouc(false);
       root.style.display = isAdmin ? "" : "none";
       if (!isAdmin) return;
+      document.documentElement.classList.remove("kt-mig-closed");
       document.body.classList.remove("kt-mig-closed", "kt-mig-finale-on");
       [bar, promo, landing, finale, modal].forEach(function (el) {
         if (el) { el.style.display = "none"; el.classList.remove("on"); }
@@ -439,8 +580,15 @@
     maybeRunFinale();
     var closed = isClosed();
     var playing = finaleActive && !closed;
+    document.documentElement.classList.toggle("kt-mig-closed", closed);
     document.body.classList.toggle("kt-mig-closed", closed);
     document.body.classList.toggle("kt-mig-finale-on", playing);
+    if (closed) {
+      lockBackgroundMedia();
+      if (document.documentElement) document.documentElement.classList.remove("kt-checking");
+    } else if (webStateLoaded || isTestExpire) {
+      releaseAntiFouc(false);
+    }
     landing.classList.toggle("on", closed);
     if (finale) finale.classList.toggle("on", playing);
     bar.style.display = (closed || playing || bar.dataset.off === "1") ? "none" : "";
@@ -450,17 +598,48 @@
     if (admin) syncAdmin();
   }
 
+  function loadWebState() {
+    if (!CONFIG.WEB_STATE_URL) {
+      webStateLoaded = true;
+      releaseAntiFouc(isClosed());
+      return;
+    }
+    var old = document.querySelector("script[data-kt-web-state]");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var ws = document.createElement("script");
+    ws.setAttribute("data-kt-web-state", "1");
+    ws.src = CONFIG.WEB_STATE_URL + "?t=" + Date.now();
+    ws.onload = function () {
+      webStateLoaded = true;
+      syncFromWebTrial(window.KAIRI_WEB_TRIAL);
+      renderGrids();
+      apply();
+    };
+    ws.onerror = function () {
+      webStateLoaded = true;
+      releaseAntiFouc(isClosed());
+    };
+    (document.head || document.documentElement).appendChild(ws);
+  }
+
   function start() {
+    if (window.KAIRI_WEB_TRIAL) syncFromWebTrial(window.KAIRI_WEB_TRIAL);
     build();
     apply();
-    if (!window.KAIRI_WEB_TRIAL && CONFIG.WEB_STATE_URL) {
-      var ws = document.createElement("script");
-      ws.src = CONFIG.WEB_STATE_URL + "?v=" + Date.now();
-      ws.onload = function () { renderGrids(); };
-      ws.onerror = function () {};
-      (document.head || document.documentElement).appendChild(ws);
-    }
-    setInterval(function () { if (!finaleActive && !isClosed() && mode() !== "off") tick(); }, 1000);
+    loadWebState();
+    setInterval(function () {
+      if (finaleActive || mode() === "off") return;
+      if (isClosed()) {
+        if (!document.body.classList.contains("kt-mig-closed") || !landing.classList.contains("on")) {
+          apply();
+        }
+      } else {
+        tick();
+      }
+    }, 250);
+    setInterval(function () {
+      if (mode() !== "off" && !isTestExpire) loadWebState();
+    }, 60000);
   }
 
   if (document.body) start();
